@@ -41,12 +41,12 @@ def program(prog):
         os.environ["WAIT_SCALE"] = "16"
         from wait.experiments import s6_forcing as m
         cell = m.Cell("wait_menu", steps=200, chunk_mib_per_rank=50)
-        return m.file_classes(cell, 16), m.budgets(cell), ("flash",)
+        return m.file_classes(cell, 16), m.budgets(cell), ("flash",), 16
     classes = (FileClass("train_images", 75302934 // 9469, accesses=5, ranks_coupled=1,
                          synchronized=False, regime=Regime.HIDDEN, count=9469),
                FileClass("val_images", 102562443 // 3925, accesses=5, ranks_coupled=1,
                          synchronized=False, regime=Regime.BLOCKING, count=3925))
-    return classes, {"mdt": 33886320, "flash": 33886320, "disk": None}, ("dom", "flash")
+    return classes, {"mdt": 33886320, "flash": 33886320, "disk": None}, ("dom", "flash"), 8
 
 
 # A reading gives the same placement when the allocator, fed its answers, places the files
@@ -91,7 +91,7 @@ def main():
     costs = menu.load_costs(condition="delayed")
     for prog in ("s6", "image_mix"):
         exp = {k: v for k, v in expected[prog].items() if k != "source"}
-        classes, budgets, places = program(prog)
+        classes, budgets, places, ranks = program(prog)
         place = lambda cl: {c.name: menu.allocate_menu(cl, budgets, consts, costs, placements=places).full(c)
                             for c in cl}
         want = place(classes)
@@ -99,7 +99,7 @@ def main():
             a = json.load(open(path))
             said = {c["name"]: c for c in a["classes"]}
             mark(prog, a["model"], said, exp)
-            placement.append([prog, a["model"], os.path.basename(path), place(substitute(classes, said, 16)) == want])
+            placement.append([prog, a["model"], os.path.basename(path), place(substitute(classes, said, ranks)) == want])
 
     with open("out/results/readings.csv", "w", newline="") as fh:
         w = csv.writer(fh)
