@@ -231,11 +231,7 @@ def measure(cell, workdir):
     rounds = {r: [g["manifest_ns"][r] for g in gathered] for r in range(cell.rounds)}
     release = release_ns(rounds)
     flat = [s for g in gathered for s in g["stages"]]
-    consts = arms.constants()
-    classes, budget = file_classes(cell), budget_bytes(cell)
     return {"ranks": size,
-            "predicted_ns": arms.predicted_value_ns(cell.arm, classes, budget, consts),
-            "baselines": arms.baseline_decisions(classes, budget, consts),
             "open_ns": st.median([s[0] for s in flat]),
             "fstat_ns": st.median([s[1] for s in flat]),
             "read_ns": st.median([s[2] for s in flat]),

@@ -3,8 +3,7 @@ import json
 
 from wait import advisor, policies
 from wait.layout import MIB
-from wait.model import (Allocation, Constants, cold_accesses, dom_bytes, extent_for,
-                        is_promotable, saving_for, value_ns)
+from wait.model import Allocation, Constants, dom_bytes, extent_for, is_promotable
 
 CONSTANTS = "constants.json"
 
@@ -74,18 +73,6 @@ def allocation(arm, classes, budget_bytes, consts):
     return picked
 
 
-def predicted_value_ns(arm, classes, budget_bytes, consts):
-    allocated = allocation(arm, classes, budget_bytes, consts)
-    total = 0
-    for c in classes:
-        promoted = allocated.files(c.name)
-        if not promoted:
-            continue
-        cold = cold_accesses(c, consts.client_cache_bytes) / max(1, c.accesses)
-        total += promoted * value_ns(c, saving_for(c, consts), cold)
-    return total
-
-
 def promoted_counts(arm, classes, budget_bytes, consts):
     allocated = allocation(arm, classes, budget_bytes, consts)
     return {c.name: min(allocated.files(c.name), c.count) for c in classes}
@@ -119,15 +106,3 @@ def layout_for(promoted, consts):
     if promoted:
         return advisor.promoted_layout(consts, 1, MIB)
     return advisor.default_layout(1, MIB)
-
-
-def baseline_decisions(classes, budget_bytes, consts):
-    extent = extent_for(consts.inline_limit_bytes)
-    picked = {
-        "size_threshold": policies.size_threshold(
-            classes, budget_bytes, extent, consts.inline_limit_bytes),
-        "access_count": policies.access_count(classes, budget_bytes, extent),
-    }
-    return {name: {"promoted": sorted(k for k, v in a.promoted.items() if v),
-                   "indifferent": a.indifferent}
-            for name, a in picked.items()}

@@ -54,6 +54,13 @@ python3 -B paper/fig2_savings.py       # Fig. 2
 `analysis/image_profiles.py` made the committed inputs. The first needs the
 Darshan logs on TRUBA.
 
+The readings in `labels/` were made with Claude Code, logged in, from the
+repository root. Existing readings are kept, so the command only fills gaps:
+
+```bash
+python3 -B -m agent.stage3
+```
+
 ## Tests
 
 ```bash

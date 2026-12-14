@@ -8,34 +8,19 @@ from wait.layout import KIB
 from wait.model import FileClass, Regime
 
 ITEMS = 300
-# Below the inline limit, or the advisor declines both classes and the scenario
-# has nothing to allocate: a file above it burns MDT bytes and still pays a full
-# read round trip.
+# Below the inline limit, or the advisor declines both classes.
 ITEM_BYTES = 64 * KIB
-# What a 64 KiB cold cross-node read costs here, staged open+fstat+read: 1058 us
-# measured in the unpromoted arm.  Compute is a multiple of it so the ratio, not
-# the absolute, is the parameter -- and the achieved ratio is recorded per cell,
-# because promoting the class makes its read cheaper and moves the ratio.
+# About one 64 KiB cold read here. Compute is a multiple of it.
 NOMINAL_READ_S = 0.00106
 PREFETCH_DEPTH = 8
-# Two compute ratios, as a robustness check rather than a threshold sweep.  The
-# prefetcher cannot be made to under-run here at any ratio: it reads one item per
-# main-loop iteration while the main loop reads one of its own *and* computes, so
-# it is never the slower side.  Measured, the hidden stall share is 2.2 % at 2.0
-# and 3.4 % at 0.5.  Un-hiding the class would need the hidden side to cost more
-# per item, which is exactly the asymmetry the heuristics must not be able to
-# see, so indifference and a demonstrable under-run cannot both be had in one
-# workload.
+# Two ratios as a robustness check: the prefetcher does not under-run at either.
 RATIOS = (2.0, 0.5)
 
-# Five.  At three, non-overlapping ranges happen by chance one time in ten,
-# which is not evidence for anything.
+# At three repeats, ranges fail to overlap by chance one time in ten.
 repeats = 5
 
 
-# Named for what they hold, not for what they cost.  Calling them
-# "hidden" and "blocking" put the answer to question one in the class
-# name, where an agent reading the source would not have to derive it.
+# Named for what they hold, so the names do not give the regime away.
 CLASSES = ("critical_index", "prefetch_cache")
 
 
@@ -49,18 +34,14 @@ class Cell:
 cells = [Cell(arm, ratio) for ratio in RATIOS
          for arm in ("default", "heuristic", "size", "wait")]
 
-# The waited-for class first, then the decoy.  WAIT_GRID=1 replaces the four
-# arms with every promoted percentage of the two (5 x 5), the measurement the
-# budget sweep, oracle, error injection and baselines are read off.
+# The waited-for class, then the decoy. WAIT_GRID=1 runs every promoted share of the two.
 GRID = ("prefetch_cache", "critical_index")
 if os.environ.get("WAIT_GRID"):
     cells = [Cell(arm, ratio) for ratio in RATIOS for arm in arms.grid_arms(*GRID)]
 
 
 def file_classes(cell):
-    # Identical in size, in count and in access count -- everything a heuristic
-    # can see.  They differ only in whether anything waits on them, which is the
-    # one thing that has to be read out of the source.
+    # Same size, count and accesses: they differ only in whether anything waits on them.
     return (FileClass("critical_index", ITEM_BYTES, accesses=1, ranks_coupled=1,
                       synchronized=False, regime=Regime.HIDDEN, count=cell.items),
             FileClass("prefetch_cache", ITEM_BYTES, accesses=1, ranks_coupled=1,
@@ -68,13 +49,6 @@ def file_classes(cell):
 
 
 def plan(cell, consts=None):
-    """How many files of each class this arm promotes, and how to place them.
-
-    Derived, never named here: the advisor and the baseline policies are what
-    this measures, so they decide and the scenario applies what comes back.  A
-    count per class rather than one name, because a threshold that cannot rank
-    two classes of one size promotes part of each.
-    """
     counts = arms.promoted_counts(cell.arm, file_classes(cell), budget_bytes(cell),
                                   consts or arms.constants())
     return {"counts": counts, "total": cell.items}
@@ -91,8 +65,7 @@ def budget_files(cell):
 
 
 def budget_bytes(cell):
-    # Room for exactly one class: below it nothing fits, above the union
-    # everything does and no policy has a decision to make.
+    # Room for exactly one class.
     return cell.items * ITEM_BYTES
 
 
@@ -109,9 +82,7 @@ def prepare(cell, workdir):
 
 
 def _prefetch(workdir, items, queue, placing):
-    # A separate process, not a thread: the point is that this work overlaps the
-    # main loop's compute, and the queue depth is what bounds how far it runs
-    # ahead.
+    # A process, not a thread, so the reads overlap the main loop's compute.
     for i in range(items):
         probe.read_staged(path_for(workdir, "critical_index", i, placing),
                           ITEM_BYTES)
@@ -129,8 +100,7 @@ def measure(cell, workdir):
     worker.start()
     start = probe.NS()
     for i in range(cell.items):
-        # Waiting on the prefetcher.  Near zero means the class really was
-        # hidden, which is the in-run evidence the scenario rests on.
+        # Time spent waiting on the prefetcher; near zero means the class was hidden.
         t0 = probe.NS()
         queue.get()
         waits.append(probe.NS() - t0)
@@ -142,8 +112,7 @@ def measure(cell, workdir):
     phase = probe.NS() - start
     worker.join()
 
-    # Every class, not the promoted one by name: naming it here tells a reader
-    # of this source which class the advisor took.
+    # Every class, so this source does not name the promoted one.
     on_mdt = {name: lustre.getstripe(
         path_for(workdir, name, 0, placing)).is_dom
         for name in CLASSES}
@@ -153,10 +122,6 @@ def measure(cell, workdir):
             "compute_s": compute_s,
             "measured_read_s": measured_read_s,
             "achieved_ratio": compute_s / measured_read_s if measured_read_s else 0.0,
-            "predicted_ns": arms.predicted_value_ns(
-                cell.arm, file_classes(cell), budget_bytes(cell), arms.constants()),
-            "baselines": arms.baseline_decisions(
-                file_classes(cell), budget_bytes(cell), arms.constants()),
             "critical_index_stall_ns": queue_wait,
             "prefetch_cache_stall_ns": gated_total,
             "critical_index_stall_share": queue_wait / phase if phase else 0.0,

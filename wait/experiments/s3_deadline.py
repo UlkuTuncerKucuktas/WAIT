@@ -171,8 +171,6 @@ def measure(cell, workdir):
     # Every class, so this source does not name the promoted one.
     on_mdt = {name: lustre.getstripe(
         path_for(workdir, name, 0, 0, 0, placing)).is_dom for name in CLASSES}
-    consts = arms.constants()
-    classes, budget = file_classes(cell), budget_bytes(cell)
     return {"ranks": size,
             # Every unit, cut off at the window for the dropped ones.
             "consume_ns": consumer["consume_ns"],
@@ -190,7 +188,5 @@ def measure(cell, workdir):
             "fstat_ns": st.median([s[1] for s in flat]),
             "read_ns": st.median([s[2] for s in flat]),
             "on_mdt": on_mdt,
-            "predicted_ns": arms.predicted_value_ns(cell.arm, classes, budget, consts),
-            "baselines": arms.baseline_decisions(classes, budget, consts),
             "promoted_files": sum(placing["counts"].values()),
             "promoted_by_class": placing["counts"]}

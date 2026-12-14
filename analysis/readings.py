@@ -6,8 +6,6 @@ import os
 import sys
 
 sys.path.insert(0, os.getcwd())
-os.environ.setdefault("WAIT_S6_STEPS", "200")
-os.environ.setdefault("WAIT_S6_CHUNK_MIB_PER_RANK", "50")
 from agent import stage3  # noqa: E402
 from wait import arms, menu  # noqa: E402
 from wait.model import FileClass, Regime  # noqa: E402
@@ -33,14 +31,15 @@ def workload(sc):
 
 
 def promoted(classes, budget, consts):
-    return stage3._promoted("wait", classes, budget, consts)
+    # A tie is broken by the order of the classes, so a placement must hold in both orders.
+    return {tuple(stage3._promoted("wait", c, budget, consts)) for c in (classes, classes[::-1])}
 
 
 def program(prog):
     if prog == "s6":
         os.environ["WAIT_SCALE"] = "16"
         from wait.experiments import s6_forcing as m
-        cell = m.Cell("wait_menu", steps=200, chunk_mib_per_rank=50)
+        cell = m.Cell("wait_menu")
         return m.file_classes(cell, 16), m.budgets(cell), ("flash",), 16
     classes = (FileClass("train_images", 75302934 // 9469, accesses=1, ranks_coupled=1,
                          synchronized=False, regime=Regime.HIDDEN, count=9469),
@@ -92,8 +91,9 @@ def main():
     for prog in ("s6", "image_mix"):
         exp = {k: v for k, v in expected[prog].items() if k != "source"}
         classes, budgets, places, ranks = program(prog)
-        place = lambda cl: {c.name: menu.allocate_menu(cl, budgets, consts, costs, placements=places).full(c)
-                            for c in cl}
+        place = lambda cl: {tuple(sorted((c.name, str(menu.allocate_menu(o, budgets, consts, costs,
+                                                                        placements=places).full(c)))
+                                         for c in o)) for o in (cl, cl[::-1])}
         want = place(classes)
         for path in sorted(glob.glob("labels/programs/%s_*.json" % prog)):
             a = json.load(open(path))

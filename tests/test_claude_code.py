@@ -40,7 +40,7 @@ class Reading(unittest.TestCase):
                "CLAUDE_CODE_SESSION_ID": "s", "PATH": os.environ.get("PATH", "")}
         with mock.patch.dict(os.environ, env, clear=True), \
                 mock.patch.object(classify, "_claude_version", lambda: "test"):
-            got = classify.classify(src, list(names), anonymise=anonymise, runner=fake)
+            got = classify.classify(src, list(names), "4 ranks", anonymise=anonymise, runner=fake)
         return got, fake, src
 
     def test_the_command_carries_the_same_system_schema_and_no_tools(self):
@@ -55,7 +55,7 @@ class Reading(unittest.TestCase):
 
     def test_the_user_message_is_the_request(self):
         got, fake, src = self.read(answer(["alpha", "beta"]))
-        sent, _ = classify.request(src, ["alpha", "beta"])
+        sent, _ = classify.request(src, ["alpha", "beta"], "4 ranks")
         self.assertEqual(fake.calls[0][1]["input"], sent)
 
     def test_it_runs_in_an_empty_directory_that_is_removed(self):
@@ -100,6 +100,15 @@ class GridArm(unittest.TestCase):
         got = arms.allocation(arm, cs, 0, arms.constants())
         self.assertEqual((got.files("a"), got.files("b")), (50, 40))
         self.assertEqual(len(arms.grid_arms("a", "b")), 25)
+
+
+class Redaction(unittest.TestCase):
+
+    def test_the_grid_order_is_not_sent(self):
+        with open("wait/experiments/s1_barrier.py") as fh:
+            sent, _ = classify.request(fh.read(), ["manifest", "sidecar", "shard"], "32 ranks")
+        self.assertNotIn("GRID", sent)
+        self.assertIn("32 ranks", sent)
 
 
 if __name__ == "__main__":

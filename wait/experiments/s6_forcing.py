@@ -6,16 +6,15 @@ import statistics as st
 import threading
 from dataclasses import dataclass
 
-from wait import advisor, arms, lustre, menu, probe, ranks
+from wait import arms, lustre, menu, probe, ranks
 from wait.layout import MIB
 from wait.model import FileClass, Regime
 
 KIB = 1024
 FORCING_BYTES = 4 * MIB
 COORDINATOR = os.environ.get("WAIT_COORDINATOR", "127.0.0.1")
-ARMS = ("default_home", "default_disk", "size", "counts_profile", "tpb", "slowest_rank",
-        "wait_menu", "allflash")
-PROFILE_ARMS = ("counts_profile", "tpb", "slowest_rank")
+ARMS = ("default_home", "size", "counts_profile", "tpb", "wait_menu")
+PROFILE_ARMS = ("counts_profile", "tpb")
 PICKS = os.environ.get("WAIT_S6_PICKS", "out/inputs/forcing_picks.json")
 
 repeats = 7
@@ -28,23 +27,20 @@ def _env(name, default):
 @dataclass(frozen=True)
 class Cell:
     arm: str
-    steps: int = 100
+    steps: int = 200
     chunk_kib: int = 64
-    chunk_mib_per_rank: int = 25
+    chunk_mib_per_rank: int = 50
     depth: int = 8
-    compute_ms: int = 50
+    compute_ms: int = 180
     budget_pct: int = 100
 
 
 def _cells():
-    common = dict(steps=_env("WAIT_S6_STEPS", 100), chunk_kib=_env("WAIT_S6_CHUNK_KIB", 64),
-                  chunk_mib_per_rank=_env("WAIT_S6_CHUNK_MIB_PER_RANK", 25),
-                  depth=_env("WAIT_S6_DEPTH", 8), compute_ms=_env("WAIT_S6_COMPUTE_MS", 50),
+    common = dict(steps=_env("WAIT_S6_STEPS", 200), chunk_kib=_env("WAIT_S6_CHUNK_KIB", 64),
+                  chunk_mib_per_rank=_env("WAIT_S6_CHUNK_MIB_PER_RANK", 50),
+                  depth=_env("WAIT_S6_DEPTH", 8), compute_ms=_env("WAIT_S6_COMPUTE_MS", 180),
                   budget_pct=_env("WAIT_S6_BUDGET_PCT", 100))
     names = (os.environ.get("WAIT_S6_ARMS") or " ".join(ARMS)).split()
-    for a in names:
-        if a not in ARMS:
-            raise ValueError("unknown S6 arm %r" % a)
     return [Cell(a, **common) for a in names]
 
 
@@ -75,10 +71,7 @@ def budgets(cell):
 def _profile_pick(cell):
     with open(PICKS) as fh:
         picks = json.load(fh)
-    key = str(cell.chunk_kib)
-    if key not in picks:
-        raise KeyError("no profile picks for chunk %s KiB in %s" % (key, PICKS))
-    return picks[key][cell.arm]
+    return picks[str(cell.chunk_kib)][cell.arm]
 
 
 def allocation(cell, consts=None, world=None):
@@ -86,10 +79,6 @@ def allocation(cell, consts=None, world=None):
     classes = file_classes(cell, world)
     if cell.arm == "default_home":
         return menu.MenuAllocation({}, baseline="default")
-    if cell.arm == "default_disk":
-        return menu.MenuAllocation({}, baseline="disk")
-    if cell.arm == "allflash":
-        return menu.MenuAllocation({}, baseline="flash")
     if cell.arm == "size":
         return menu.size_placement(classes, budgets(cell), consts, tiers=("flash",))
     if cell.arm == "wait_menu":
@@ -229,12 +218,6 @@ def compute(n):
         hashlib.sha256(_BUF).digest()
 
 
-def predicted_saving_ns(placing, costs):
-    # Saving against everything on disk. Chunks are hidden and save nothing.
-    gain = menu.cost_ns(costs, "disk", FORCING_BYTES) - menu.cost_ns(costs, "flash", FORCING_BYTES)
-    return placing["forcing"].get("flash", 0) * gain
-
-
 def granted_pools(workdir):
     out = {}
     for root, _dirs, files in os.walk(workdir):
@@ -302,8 +285,6 @@ def measure(cell, workdir):
             "depth": cell.depth, "compute_ms": cell.compute_ms, "budget_pct": cell.budget_pct,
             "placed": placing,
             "granted": granted_pools(workdir),
-            "predicted_saving_vs_disk_ns": {c: predicted_saving_ns(placing, menu.load_costs(condition=c))
-                                            for c in ("fresh", "delayed")},
             "run_ns_max": max(run),
             "run_ns_median": st.median(run),
             "forcing_wait_ns_rank0": gathered[0]["wait_ns"],

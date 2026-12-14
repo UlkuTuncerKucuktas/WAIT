@@ -1,20 +1,3 @@
-"""The deadline regime: a unit is worth nothing late and everything on time.
-
-**The sweep is arithmetic, not a cell dimension, and that is the whole design.**
-An earlier version swept an absolute period and reported the miss rate as the
-measurement.  It did not reproduce: across seven repeats the consumer's time per
-unit was bimodal -- 24 ms in two repeats and 38 in five for the unpromoted arm,
-12.7 and 20 for the promoted one -- because the filesystem was in two different
-states, and a hard threshold sitting near the mean snapped whole cells between
-0 % and 100 % miss.  The ratio between the arms was 1.9x in both states.
-
-So the window is no longer a fixed period: it is the producer's own time for the
-unit, carried on the barrier release, and the consumer abandons a unit the
-moment it is past it.  The consumer's time per unit is recorded beside the drop,
-but for a dropped unit it is cut off at the window, so its median understates
-what the unpromoted arm would have taken and the promoted arm's saving is a lower
-bound.
-"""
 import os
 import statistics as st
 from dataclasses import dataclass
@@ -27,26 +10,13 @@ UNITS = 40
 # Files per class per unit, split across the producers.
 FILES_PER_UNIT = 32
 FILE_BYTES = 4 * KIB
-# Sixteen rather than four, which cut a unit from 53 ms to 33 -- but not to the
-# 7 ms the arithmetic suggested, because the cost is `lfs` process spawns and
-# there is one per file however the files are split.  At about a millisecond a
-# spawn the producer sustains roughly FILES_PER_UNIT milliseconds, which lands
-# inside the band the consumer's arms separate in and cannot be moved out of it
-# by adding producers.  So the sweep runs past the producer's own rate: the
-# operative reading is the fastest period the producer can actually feed, and
-# the producer's cost is reported beside every cell.
+# More producers shorten a unit, but one lfs spawn per file keeps it near FILES_PER_UNIT ms.
 PRODUCERS = 16
-# The statistics are re-read for reporting, which is what makes a count ranking
-# prefer them.  Every re-read after the first is a page-cache hit, so a
-# server-side counter sees one access for either class and is blind here too --
-# S3 is the only scenario that defeats all three baselines.
+# Re-read for reporting, so a count ranking prefers them. Only the first read leaves the page cache.
 STATISTICS_READS = 8
 COORDINATOR = os.environ.get("WAIT_COORDINATOR", "127.0.0.1")
 
-# Seven.  At three, the miss rate at the one period the producer can actually
-# feed varies by more than the arm difference -- 0.425 against a spread of 0.475 --
-# so the cell that matters does not separate while the two that do are periods
-# nothing could produce.
+# At three repeats the miss rate varies by more than the arm difference.
 repeats = 7
 
 CLASSES = ("index", "statistics")
@@ -60,17 +30,14 @@ class Cell:
 
 cells = [Cell(arm) for arm in ("default", "heuristic", "size", "wait")]
 
-# The waited-for class first, then the decoy.  WAIT_GRID=1 replaces the four
-# arms with every promoted percentage of the two (5 x 5), the measurement the
-# budget sweep, oracle, error injection and baselines are read off.
+# The waited-for class, then the decoy. WAIT_GRID=1 runs every promoted share of the two.
 GRID = ("index", "statistics")
 if os.environ.get("WAIT_GRID"):
     cells = [Cell(arm) for arm in arms.grid_arms(*GRID)]
 
 
 def role(nodeid, localid):
-    # Producers on one node and the consumer on another, so the writer is not
-    # the reader within the run as well as between the phases.
+    # Producers on one node and the consumer on another, so the reader is never the writer.
     if nodeid == 0 and localid < PRODUCERS:
         return "producer"
     if nodeid == 1 and localid == 0:
@@ -80,11 +47,7 @@ def role(nodeid, localid):
 
 def file_classes(cell):
     count = FILES_PER_UNIT * cell.units
-    # Both classes couple every rank, because that is what the harness does:
-    # the consumer reads the unit and then reports on it while every producer
-    # sits at the closing barrier, which is inside the unit loop.  Declaring
-    # either class ranks_coupled=1 describes a pipeline that would not block
-    # its producer on its consumer -- the intent rather than the program.
+    # Both couple every rank: the producers sit at the closing barrier while the consumer reads.
     coupled = max(2, ranks.world())
     return (FileClass("index", FILE_BYTES, accesses=1, ranks_coupled=coupled,
                       synchronized=True, regime=Regime.DEADLINE, count=count),
@@ -98,12 +61,6 @@ def budget_bytes(cell):
 
 
 def plan(cell, consts=None):
-    """How many files of each class this arm promotes, and how to place them.
-
-    A count per class rather than one name: a threshold that cannot rank two
-    classes of one size promotes part of each, and collapsing that to a single
-    name measures whichever class sorts first instead of the arm asked for.
-    """
     counts = arms.promoted_counts(cell.arm, file_classes(cell), budget_bytes(cell),
                                   consts or arms.constants())
     return {"counts": counts, "per": per_producer(cell),
@@ -133,12 +90,6 @@ def prepare(cell, workdir):
 
 
 def _emit(cell, workdir, unit, producer):
-    """Write this producer's share of a unit and make it durable.
-
-    A unit is published at flush-complete, not at write-return: an OST write is
-    buffered, so without the flush the consumer would read from the producer's
-    cache and the deadline would be measured against nothing.
-    """
     written = []
     placing = plan(cell)
     for name in CLASSES:
@@ -146,19 +97,12 @@ def _emit(cell, workdir, unit, producer):
                  for i in range(per_producer(cell))]
         probe.write_paths(paths, FILE_BYTES)
         written += paths
+    # A unit is published once it is flushed, not when the buffered write returns.
     lustre.flush_paths(written)
 
 
 def _consume(cell, workdir, unit, budget_ns, placing):
-    """Read the unit's indices before the next unit is due, or abandon it.
-
-    The deadline is what makes this class different from every other class in
-    this project: a unit read too late is not worth less, it is worth nothing,
-    so the consumer stops reading and drops it.  The budget is the time the
-    producer took to make the unit -- carried on the barrier release, not
-    measured from the consumer's own pace, which would widen as the consumer
-    slowed and could never be missed.
-    """
+    # The budget is the producer's time for the unit. A unit past it is dropped.
     started, staged = probe.NS(), []
     for p in range(PRODUCERS):
         for i in range(per_producer(cell)):
@@ -166,8 +110,7 @@ def _consume(cell, workdir, unit, budget_ns, placing):
                 return staged, True          # dropped: the rest is worthless
             staged.append(probe.read_staged(
                 path_for(workdir, "index", unit, p, i, placing), FILE_BYTES))
-    # The window closes on the last read's completion, not on its start: a
-    # read begun just inside the window and finished outside it is late.
+    # A read that starts inside the window and ends outside it is late.
     return staged, bool(budget_ns and probe.NS() - started > budget_ns)
 
 
@@ -195,15 +138,11 @@ def measure(cell, workdir):
         if mine == "producer":
             _emit(cell, workdir, unit, localid)
             produce.append(probe.NS() - start)
-        # The unit becomes available now, and the release carries how long it
-        # took to make -- which is the window the consumer has before the next
-        # one is due.
+        # The release carries how long the unit took to make, which is the consumer's window.
         budget = barrier.broadcast(produce[-1] if mine == "producer" and me == 0
                                    else 0)
         if mine == "consumer":
-            # The window the consumer was actually handed, which is the one it
-            # was judged against -- the slowest producer's time is a different
-            # quantity and reporting it as the budget overstates the window.
+            # The window the consumer was handed, not the slowest producer's time.
             budgets.append(budget)
             t0 = probe.NS()
             got, missed = _consume(cell, workdir, unit, budget, placing)
@@ -227,17 +166,13 @@ def measure(cell, workdir):
 
     producers = [g for g in gathered if g["role"] == "producer"]
     consumer = next(g for g in gathered if g["role"] == "consumer")
-    # A unit the producers publish late is late for a reason on the write path,
-    # and crediting the tier for it would double-count A6.
+    # A unit published late is late on the write path, so the producers' time is reported apart.
     slowest = [max(g["produce_ns"][u] for g in producers)
                for u in range(cell.units)]
     flat = consumer["staged"]
-    # Every class, not the promoted one by name: naming it here would tell a
-    # reader of this source which class the advisor took.
+    # Every class, so this source does not name the promoted one.
     on_mdt = {name: lustre.getstripe(
         path_for(workdir, name, 0, 0, 0, placing)).is_dom for name in CLASSES}
-    consts = arms.constants()
-    classes, budget = file_classes(cell), budget_bytes(cell)
     return {"ranks": size,
             # Every unit, cut off at the window for the dropped ones.
             "consume_ns": consumer["consume_ns"],
@@ -255,7 +190,5 @@ def measure(cell, workdir):
             "fstat_ns": st.median([s[1] for s in flat]),
             "read_ns": st.median([s[2] for s in flat]),
             "on_mdt": on_mdt,
-            "predicted_ns": arms.predicted_value_ns(cell.arm, classes, budget, consts),
-            "baselines": arms.baseline_decisions(classes, budget, consts),
             "promoted_files": sum(placing["counts"].values()),
             "promoted_by_class": placing["counts"]}

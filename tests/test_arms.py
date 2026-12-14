@@ -53,19 +53,6 @@ class Indifference(unittest.TestCase):
         self.assertFalse(set(wait.promoted) & set(heuristic.promoted))
 
 
-class Prediction(unittest.TestCase):
-
-    def test_a_hidden_class_is_predicted_to_recover_nothing(self):
-        self.assertEqual(
-            arms.predicted_value_ns("heuristic", INDIFFERENT, BUDGET, CONSTANTS), 0)
-
-    def test_a_synchronised_class_carries_the_rank_multiplier(self):
-        gate = (klass("gate", Regime.BLOCKING, ranks=32, sync=True),)
-        self.assertEqual(
-            arms.predicted_value_ns("wait", gate, BUDGET, CONSTANTS),
-            200 * 32 * CONSTANTS.saved_ns_per_access)
-
-
 class Layouts(unittest.TestCase):
 
     def test_the_promoted_extent_follows_the_measured_limit(self):
@@ -79,17 +66,9 @@ class Layouts(unittest.TestCase):
 
 class Baselines(unittest.TestCase):
 
-    def test_every_baseline_decision_is_recorded(self):
-        decided = arms.baseline_decisions(DISCRIMINATING, BUDGET, CONSTANTS)
-        self.assertEqual(set(decided), {"size_threshold", "access_count"})
-
     def test_a_count_of_application_reads_prefers_the_re_read_class(self):
-        decided = arms.baseline_decisions(DISCRIMINATING, BUDGET, CONSTANTS)
-        self.assertEqual(decided["access_count"]["promoted"], ["private"])
-
-    def test_a_size_threshold_cannot_split_two_classes_of_one_size(self):
-        decided = arms.baseline_decisions(DISCRIMINATING, BUDGET, CONSTANTS)
-        self.assertTrue(decided["size_threshold"]["indifferent"])
+        picked = arms.allocation("heuristic", DISCRIMINATING, BUDGET, CONSTANTS)
+        self.assertEqual([n for n, k in picked.promoted.items() if k], ["private"])
 
 
 class Eligibility(unittest.TestCase):

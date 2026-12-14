@@ -122,10 +122,6 @@ def measure(cell, workdir):
             "compute_s": compute_s,
             "measured_read_s": measured_read_s,
             "achieved_ratio": compute_s / measured_read_s if measured_read_s else 0.0,
-            "predicted_ns": arms.predicted_value_ns(
-                cell.arm, file_classes(cell), budget_bytes(cell), arms.constants()),
-            "baselines": arms.baseline_decisions(
-                file_classes(cell), budget_bytes(cell), arms.constants()),
             "tiles_stall_ns": queue_wait,
             "masks_stall_ns": gated_total,
             "tiles_stall_share": queue_wait / phase if phase else 0.0,

@@ -25,7 +25,9 @@ _PARENT_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSIO
                "CLAUDE_PID", "CLAUDE_EFFORT", "CLAUDE_CODE_EXECPATH")
 # What a scenario says about its own labels.
 ANSWER_KEY = ("file_classes", "promoted_class", "budget_bytes", "promoted_paths",
-              "promoted_ranks", "budget_files")
+              "promoted_ranks", "budget_files", "budgets", "predicted_saving_ns")
+# The measurement grid lists the waited-for class first.
+HIDDEN_NAMES = ("GRID",)
 
 # Their bodies are what separates a durable write from a buffered one, so they are sent too.
 HELPERS = ("write_staged", "write_buffered", "read_staged", "write_paths")
@@ -90,12 +92,8 @@ been removed):
 ```python
 {source}
 ```
-
-Helpers the workload calls, same treatment:
-
-```python
 {helpers}
-```
+The job is launched with {launch}.
 
 Classify these file classes: {names}."""
 
@@ -115,6 +113,9 @@ def _comment_free(source):
 def redacted(source, hide=ANSWER_KEY):
     tree = ast.parse(source)
     cut = set()
+    for node in tree.body:
+        if set(HIDDEN_NAMES) & {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}:
+            cut.update(range(node.lineno, node.end_lineno + 1))
     for node in ast.walk(tree):
         # An import can give back a class name the anonymisation hid (`import statistics`).
         if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -178,10 +179,20 @@ def _revision():
     return r.stdout.strip() or "unknown"
 
 
-def request(source, names, anonymise=False):
+HELPERS_TEXT = """
+Helpers the workload calls, same treatment:
+
+```python
+{}
+```
+"""
+
+
+def request(source, names, launch, anonymise=False):
     body, mapping = anonymised(source, names) if anonymise else (source, None)
-    asked = sorted(mapping.values()) if mapping else list(names)
-    sent = PROMPT.format(source=redacted(body), helpers=helper_source(),
+    asked = [mapping[n] for n in names] if mapping else list(names)
+    helpers = HELPERS_TEXT.format(helper_source()) if "probe." in source else ""
+    sent = PROMPT.format(source=redacted(body), helpers=helpers, launch=launch,
                          names=", ".join(asked))
     return sent, mapping
 
@@ -204,8 +215,8 @@ def _scratch_parent():
     return "/dev/shm" if os.path.isdir("/dev/shm") else None
 
 
-def classify(source, names, model=MODEL, anonymise=False, runner=None):
-    sent, mapping = request(source, names, anonymise)
+def classify(source, names, launch, model=MODEL, anonymise=False, runner=None):
+    sent, mapping = request(source, names, launch, anonymise)
     env = {k: v for k, v in os.environ.items() if k not in _PARENT_ENV}
     workdir = tempfile.mkdtemp(prefix="wait_reading_", dir=_scratch_parent())
     try:
@@ -248,6 +259,7 @@ def classify(source, names, model=MODEL, anonymise=False, runner=None):
             "cost_usd": out.get("total_cost_usd"),
             "duration_ms": out.get("duration_ms"),
             "claude_code_version": _claude_version(),
+            "names_sent": list(names), "launch": launch,
             "classes": got}
 
 
@@ -256,26 +268,6 @@ def _claude_version():
     return r.stdout.strip() or None
 
 
-def label(path, names, model=MODEL, anonymise=False):
+def label(path, names, launch, model=MODEL, anonymise=False):
     with open(path) as fh:
-        return classify(fh.read(), names, model=model, anonymise=anonymise)
-
-
-if __name__ == "__main__":
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument("source")
-    ap.add_argument("--names", required=True,
-                    help="comma-separated file class names")
-    ap.add_argument("--model", default=MODEL)
-    ap.add_argument("--out")
-    ap.add_argument("--anonymise", action="store_true")
-    args = ap.parse_args()
-    got = label(args.source, [n.strip() for n in args.names.split(",")],
-                model=args.model, anonymise=args.anonymise)
-    text = json.dumps(got, indent=2, sort_keys=True)
-    if args.out:
-        os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-        with open(args.out, "w") as fh:
-            fh.write(text + "\n")
-    print(text)
+        return classify(fh.read(), names, launch, model=model, anonymise=anonymise)

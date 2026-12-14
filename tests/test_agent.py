@@ -83,7 +83,7 @@ class Retry(unittest.TestCase):
             path = os.path.join(d, "x.json")
             with open(path, "w") as fh:
                 json.dump({"classes": [], "model": "m"}, fh)
-            got = stage3._one(("s2", "m", False, 0, path))
+            got = stage3._one(("wait/experiments/s2_hidden.py", ("tiles", "masks"), "one process", "m", False, path))
             self.assertEqual(got["model"], "m")
             self.assertNotIn("error", got)
 
@@ -94,7 +94,7 @@ class Retry(unittest.TestCase):
                 json.dump({"classes": [], "error": "boom"}, fh)
             with mock.patch.object(stage3.classify, "label",
                                    lambda *a, **k: {"classes": [], "model": "fresh"}):
-                got = stage3._one(("s2", "m", False, 0, path))
+                got = stage3._one(("wait/experiments/s2_hidden.py", ("tiles", "masks"), "one process", "m", False, path))
             self.assertEqual(got["model"], "fresh")
 
 

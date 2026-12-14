@@ -240,13 +240,14 @@ def main():
                 e.update(CHANGES.get(sc, {}).get(vname, {}).get(c, {}))
                 exp[ren.get(c, c)] = e
             vnames = [ren.get(c, c) for c in names]
-            sent, _ = classify.request(text, vnames)
-            assert "def file_classes" not in sent.split("Helpers the workload calls")[0], (sc, vname)
+            sent, _ = classify.request(text, vnames, stage3.LAUNCH[sc])
+            assert "def file_classes" not in sent, (sc, vname)
             expected[sc][vname] = {"names": vnames, "kind": KIND[vname],
                                    "original": {ren.get(c, c): c for c in names},
                                    "expected": exp}
     with open(os.path.join(HERE, "expected.json"), "w") as fh:
         json.dump(expected, fh, indent=1, sort_keys=True)
+        fh.write("\n")
     print(sum(len(v) for v in expected.values()), "variants")
 
 

@@ -43,23 +43,13 @@ class Classes(unittest.TestCase):
 
 class Baselines(unittest.TestCase):
 
-    def _decisions(self):
-        cell = s3.Cell("wait")
-        return arms.baseline_decisions(s3.file_classes(cell),
-                                       s3.budget_bytes(cell), CONSTANTS)
-
     def test_the_advisor_takes_the_class_with_the_deadline(self):
         counts = s3.plan(s3.Cell("wait"), CONSTANTS)["counts"]
         self.assertEqual({n for n, k in counts.items() if k}, {"index"})
 
     def test_a_count_of_application_reads_takes_the_other_one(self):
-        self.assertEqual(self._decisions()["access_count"]["promoted"],
-                         ["statistics"])
-
-    def test_both_baselines_fail_here(self):
-        decided = self._decisions()
-        self.assertTrue(decided["size_threshold"]["indifferent"])
-        self.assertEqual(decided["access_count"]["promoted"], ["statistics"])
+        counts = s3.plan(s3.Cell("heuristic"), CONSTANTS)["counts"]
+        self.assertEqual({n for n, k in counts.items() if k}, {"statistics"})
 
 
 class Roles(unittest.TestCase):

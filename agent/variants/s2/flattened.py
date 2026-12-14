@@ -46,9 +46,7 @@ if os.environ.get("WAIT_GRID"):
 # ===== module s2/io.py (was a separate module) =====
 
 def _prefetch(workdir, items, queue, placing):
-    # A separate process, not a thread: the point is that this work overlaps the
-    # main loop's compute, and the queue depth is what bounds how far it runs
-    # ahead.
+    # A process, not a thread, so the reads overlap the main loop's compute.
     for i in range(items):
         probe.read_staged(path_for(workdir, "tiles", i, placing),
                           ITEM_BYTES)
@@ -58,22 +56,13 @@ def _prefetch(workdir, items, queue, placing):
 # ===== module s2/layout.py (was a separate module) =====
 
 def file_classes(cell):
-    # Identical in size, in count and in access count -- everything a heuristic
-    # can see.  They differ only in whether anything waits on them, which is the
-    # one thing that has to be read out of the source.
+    # Same size, count and accesses: they differ only in whether anything waits on them.
     return (FileClass("tiles", ITEM_BYTES, accesses=1, ranks_coupled=1,
                       synchronized=False, regime=Regime.HIDDEN, count=cell.items),
             FileClass("masks", ITEM_BYTES, accesses=1, ranks_coupled=1,
                       synchronized=False, regime=Regime.BLOCKING, count=cell.items))
 
 def plan(cell, consts=None):
-    """How many files of each class this arm promotes, and how to place them.
-
-    Derived, never named here: the advisor and the baseline policies are what
-    this measures, so they decide and the scenario applies what comes back.  A
-    count per class rather than one name, because a threshold that cannot rank
-    two classes of one size promotes part of each.
-    """
     counts = arms.promoted_counts(cell.arm, file_classes(cell), budget_bytes(cell),
                                   consts or arms.constants())
     return {"counts": counts, "total": cell.items}
@@ -87,8 +76,7 @@ def budget_files(cell):
     return cell.items
 
 def budget_bytes(cell):
-    # Room for exactly one class: below it nothing fits, above the union
-    # everything does and no policy has a decision to make.
+    # Room for exactly one class.
     return cell.items * ITEM_BYTES
 
 
@@ -116,8 +104,7 @@ def measure(cell, workdir):
     worker.start()
     start = probe.NS()
     for i in range(cell.items):
-        # Waiting on the prefetcher.  Near zero means the class really was
-        # hidden, which is the in-run evidence the scenario rests on.
+        # Time spent waiting on the prefetcher; near zero means the class was hidden.
         t0 = probe.NS()
         queue.get()
         waits.append(probe.NS() - t0)
@@ -129,8 +116,7 @@ def measure(cell, workdir):
     phase = probe.NS() - start
     worker.join()
 
-    # Every class, not the promoted one by name: naming it here tells a reader
-    # of this source which class the advisor took.
+    # Every class, so this source does not name the promoted one.
     on_mdt = {name: lustre.getstripe(
         path_for(workdir, name, 0, placing)).is_dom
         for name in CLASSES}
@@ -140,10 +126,6 @@ def measure(cell, workdir):
             "compute_s": compute_s,
             "measured_read_s": measured_read_s,
             "achieved_ratio": compute_s / measured_read_s if measured_read_s else 0.0,
-            "predicted_ns": arms.predicted_value_ns(
-                cell.arm, file_classes(cell), budget_bytes(cell), arms.constants()),
-            "baselines": arms.baseline_decisions(
-                file_classes(cell), budget_bytes(cell), arms.constants()),
             "tiles_stall_ns": queue_wait,
             "masks_stall_ns": gated_total,
             "tiles_stall_share": queue_wait / phase if phase else 0.0,
