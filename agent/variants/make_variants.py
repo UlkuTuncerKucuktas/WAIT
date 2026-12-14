@@ -197,7 +197,7 @@ def _entry(path):
                  "                return staged, True          # dropped: the rest is worthless\n", "")
     v["nodrop"] = sub(t, "    return staged, bool(budget_ns and probe.NS() - started > budget_ns)",
                       "    return staged, False")
-    v["misleading"] = misleading(src, {"statistics": "prefetch_cache", "index": "critical_index"})
+    v["misleading"] = misleading(src, {"index": "prefetch_cache", "statistics": "critical_index"})
     return v
 
 
@@ -210,7 +210,7 @@ CHANGES = {
 RENAMES = {
     ("s1", "misleading"): {"manifest": "prefetch_cache"},
     ("s2", "misleading"): {"tiles": "critical_index", "masks": "prefetch_cache"},
-    ("s3", "misleading"): {"statistics": "prefetch_cache", "index": "critical_index"},
+    ("s3", "misleading"): {"index": "prefetch_cache", "statistics": "critical_index"},
 }
 KIND = {"rename": "preserving", "helper2": "preserving", "comprehension": "preserving",
         "executor": "preserving", "deadcode": "preserving", "flattened": "preserving",

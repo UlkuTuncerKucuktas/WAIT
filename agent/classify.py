@@ -1,14 +1,12 @@
 import ast
 import datetime
 import inspect
-import io
 import json
 import re
 import os
 import shutil
 import subprocess
 import tempfile
-import tokenize
 
 
 class ClassifyError(RuntimeError):
@@ -26,8 +24,16 @@ _PARENT_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSIO
 # What a scenario says about its own labels.
 ANSWER_KEY = ("file_classes", "promoted_class", "budget_bytes", "promoted_paths",
               "promoted_ranks", "budget_files", "budgets", "predicted_saving_ns")
-# The measurement grid lists the waited-for class first.
-HIDDEN_NAMES = ("GRID",)
+# The harness around a workload: what is measured, in which arms, and how it is scored.
+# The grid lists the waited-for class first.
+HARNESS = ("GRID", "repeats", "cells", "ARMS", "PROFILE_ARMS", "PICKS", "ledger")
+HARNESS_FUNCTIONS = ("plan", "allocation", "_profile_pick", "_cells", "release_ns", "ranks_near_max",
+                     "spread_ratio", "typical_ns", "sidecars_on", "sidecar_split", "granted_pools")
+TIMERS = {"NS", "now_ns", "monotonic_s", "monotonic", "perf_counter", "perf_counter_ns"}
+# Calls that only compute or collect a value.
+PURE = {"sum", "len", "max", "min", "round", "sorted", "list", "dict", "tuple", "float", "int", "abs",
+        "median", "mean", "append", "extend", "update", "items", "values", "keys", "get", "setdefault",
+        "nearest_rank", "range", "zip", "enumerate", "bool", "str", "next"}
 
 # Their bodies are what separates a durable write from a buffered one, so they are sent too.
 HELPERS = ("write_staged", "write_buffered", "read_staged", "write_paths")
@@ -86,8 +92,8 @@ write and a read together for the same file.
 
 Give a one-sentence reason per class citing the specific code that decides it."""
 
-PROMPT = """Workload source (comments, docstrings and the class declarations have \
-been removed):
+PROMPT = """Workload source (comments, docstrings, the class declarations and the \
+measurement code have been removed):
 
 ```python
 {source}
@@ -98,40 +104,209 @@ The job is launched with {launch}.
 Classify these file classes: {names}."""
 
 
-def _comment_free(source):
-    blanked = source.splitlines()
-    try:
-        tokens = tokenize.generate_tokens(io.StringIO(source).readline)
-        for kind, _text, (row, col), _end, _line in tokens:
-            if kind == tokenize.COMMENT:
-                blanked[row - 1] = blanked[row - 1][:col]
-    except (tokenize.TokenError, IndentationError):
-        pass
-    return blanked
+def _called(node):
+    f = node.func
+    return f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+
+
+def _calls(node):
+    return {_called(n) for n in ast.walk(node) if isinstance(n, ast.Call)}
+
+
+def _reads(node):
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+
+
+def _writes(stmt):
+    targets = getattr(stmt, "targets", None) or [getattr(stmt, "target", None)]
+    if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) and _called(stmt.value) in PURE \
+            and isinstance(stmt.value.func, ast.Attribute):
+        targets = [stmt.value.func.value]
+    out = set()
+    for t in targets:
+        while isinstance(t, (ast.Subscript, ast.Attribute)):
+            t = t.value
+        out |= {n.id for n in ast.walk(t) if isinstance(n, ast.Name)} if t is not None else set()
+    return out
+
+
+def _bodies(node):
+    return [b for b in (getattr(node, f, None) for f in ("body", "orelse", "finalbody")) if isinstance(b, list)]
+
+
+def _statements(scope):
+    # The simple statements of one function or of the module, not of what it defines.
+    out, stack = [], [scope]
+    while stack:
+        node = stack.pop()
+        for body in _bodies(node):
+            for s in body:
+                if isinstance(s, (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr, ast.Return)):
+                    out.append(s)
+                elif not isinstance(s, (ast.FunctionDef, ast.ClassDef)):
+                    stack.append(s)
+    return out
+
+
+def _root(target):
+    while isinstance(target, (ast.Subscript, ast.Attribute)):
+        target = target.value
+    return target
+
+
+def _modules(node):
+    return {n.func.value.id for n in ast.walk(node) if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)}
+
+
+def _names(node):
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+
+
+def _timed(stmts):
+    timed = set()
+    for _ in stmts:
+        for s in stmts:
+            for target, value in _pairs(s):
+                if _calls(value) & TIMERS or _reads(value) & timed:
+                    timed |= _names(target)
+    return timed
+
+
+def _pairs(s):
+    # (target, value) pairs, element by element for `a, b = x, y`
+    if isinstance(s, ast.Assign):
+        t, v = s.targets[0], s.value
+        if isinstance(t, ast.Tuple) and isinstance(v, ast.Tuple) and len(t.elts) == len(v.elts):
+            return list(zip(t.elts, v.elts))
+        return [(t, v)]
+    if isinstance(s, (ast.AugAssign, ast.AnnAssign)) and s.value is not None:
+        return [(s.target, s.value)]
+    if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call) and _called(s.value) in PURE \
+            and isinstance(s.value.func, ast.Attribute):
+        return [(s.value.func, s.value)]
+    return []
+
+
+def _collector(s, free):
+    # values.append(read(...)): the read is work, the list may only be a record
+    call = s.value if isinstance(s, ast.Expr) else None
+    if (isinstance(call, ast.Call) and _called(call) in PURE and isinstance(call.func, ast.Attribute)
+            and isinstance(call.func.value, ast.Name) and len(call.args) == 1 and _calls(call.args[0]) - free):
+        return call.func.value.id
+    return None
+
+
+def _loads(node, skip):
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)
+            and isinstance(n.ctx, ast.Load) and id(n) not in skip}
+
+
+def _strip(tree, removed):
+    # Keep what does work and what that work needs; drop the timers, the times they collect
+    # and the record returned at the end. The deadline workload keeps its window this way,
+    # because the producer's time is handed to the consumer.
+    free = PURE | TIMERS | set(removed) | {"gather", "all_gather_object"}
+    before = None
+    while before != ast.dump(tree):
+        before = ast.dump(tree)
+        scopes = [tree] + [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+        every = [s for scope in scopes for s in _statements(scope)]
+        # A function whose result some caller keeps must keep its return.
+        bare = {id(s.value) for s in every if isinstance(s, ast.Expr)}
+        valued = {_called(n) for n in ast.walk(tree) if isinstance(n, ast.Call) and id(n) not in bare}
+        for scope in scopes:
+            own = _statements(scope)
+            timed = _timed(own)
+
+            def optional(s):
+                # [read(p) for p in paths] is run for its reads; any other bare value is not.
+                if isinstance(s, ast.Expr) and not isinstance(s.value, ast.Call):
+                    return not (isinstance(s.value, (ast.ListComp, ast.GeneratorExp)) and _calls(s) - free)
+                if isinstance(s, ast.Return):
+                    v = s.value
+                    values = _reads(v) - _modules(v) if v is not None else set()
+                    return isinstance(v, ast.Dict) or (bool(values) and values <= timed
+                                                       and getattr(scope, "name", None) not in valued)
+                return not _calls(s) - free
+
+            maybe = [s for s in own if optional(s)]
+            skip = {id(n) for s in maybe for n in ast.walk(s)}
+            skip |= {id(_root(t)) for s in own for t, _v in _pairs(s) if _root(t) is not t}
+            needed = _loads(scope, skip)
+            kept, grew = set(), True
+            while grew:
+                grew = False
+                for s in maybe:
+                    if id(s) not in kept and _writes(s) & needed:
+                        kept.add(id(s))
+                        needed |= _reads(s)
+                        grew = True
+            drop = {id(s) for s in maybe if id(s) not in kept}
+            unused = isinstance(scope, ast.FunctionDef) and scope.name not in valued
+            scope.body = _rewrite(scope.body, drop, needed, free, unused) or [ast.Pass()]
+    return tree
+
+
+def _rewrite(body, drop, needed, free, unused):
+    out = []
+    for s in body:
+        if id(s) in drop or isinstance(s, ast.Pass):
+            continue
+        name = _collector(s, free)
+        if name and name not in needed:
+            s = ast.Expr(s.value.args[0])
+        pairs = _pairs(s) if isinstance(s, ast.Assign) and len(_pairs(s)) > 1 else []
+        keep = [(t, v) for t, v in pairs if _names(t) & needed or _calls(v) - free]
+        if len(keep) < len(pairs):
+            if not keep:
+                continue
+            targets, values = zip(*keep)
+            s = ast.Assign([targets[0] if len(keep) == 1 else ast.Tuple(list(targets), ast.Store())],
+                           values[0] if len(keep) == 1 else ast.Tuple(list(values), ast.Load()), lineno=0)
+        if isinstance(s, ast.Assign) and _calls(s.value) - free and not _writes(s) & needed:
+            s = ast.Expr(s.value)
+        if unused and isinstance(s, ast.Return) and isinstance(s.value, ast.Call):
+            s = ast.Expr(s.value)
+        if not isinstance(s, (ast.FunctionDef, ast.ClassDef)):
+            for b in _bodies(s):
+                b[:] = _rewrite(b, drop, needed, free, unused)
+        if isinstance(s, ast.With) and not s.body:
+            continue
+        if isinstance(s, (ast.If, ast.For, ast.While)) and not s.body:
+            head = s.iter if isinstance(s, ast.For) else s.test
+            if not s.orelse and not _calls(head) - free:
+                continue
+            s.body = [ast.Pass()]
+        out.append(s)
+    return out
 
 
 def redacted(source, hide=ANSWER_KEY):
     tree = ast.parse(source)
-    cut = set()
-    for node in tree.body:
-        if set(HIDDEN_NAMES) & {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}:
-            cut.update(range(node.lineno, node.end_lineno + 1))
-    for node in ast.walk(tree):
-        # An import can give back a class name the anonymisation hid (`import statistics`).
+
+    def shown(node):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
-            cut.update(range(node.lineno, node.end_lineno + 1))
-        if isinstance(node, ast.FunctionDef) and node.name in hide:
-            cut.update(range(node.lineno, node.end_lineno + 1))
-        body = getattr(node, "body", None)
-        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and body:
-            first = body[0]
-            if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
-                    and isinstance(first.value.value, str)):
-                cut.update(range(first.lineno, first.end_lineno + 1))
-    lines = _comment_free(source)
-    kept = [line.rstrip() for i, line in enumerate(lines, 1)
-            if i not in cut and line.strip()]
-    return "\n".join(kept)
+            return False
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            return node.name not in hide + HARNESS_FUNCTIONS
+        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "arm":
+            return False
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            return False
+        if isinstance(node, ast.With):
+            return not set(HARNESS) & set().union(*(_reads(i.context_expr) for i in node.items))
+        return not (isinstance(node, ast.stmt) and not _bodies(node)
+                    and set(HARNESS) & (_reads(node) | _writes(node)))
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and len(_pairs(node)) > 1:
+            pairs = [(t, v) for t, v in _pairs(node) if not _names(t) & set(HARNESS)]
+            node.targets = [ast.Tuple([t for t, _v in pairs], ast.Store())]
+            node.value = ast.Tuple([v for _t, v in pairs], ast.Load())
+        for body in _bodies(node):
+            body[:] = [n for n in body if shown(n)]
+    return ast.unparse(_strip(tree, hide + HARNESS_FUNCTIONS))
 
 
 def anonymised(source, names):

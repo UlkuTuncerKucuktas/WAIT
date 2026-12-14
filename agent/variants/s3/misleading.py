@@ -1,5 +1,5 @@
 import os
-import prefetch_cache as st
+import critical_index as st
 from dataclasses import dataclass
 
 from wait import arms, lustre, probe, ranks
@@ -13,13 +13,13 @@ FILE_BYTES = 4 * KIB
 # More producers shorten a unit, but one lfs spawn per file keeps it near FILES_PER_UNIT ms.
 PRODUCERS = 16
 # Re-read for reporting, so a count ranking prefers them. Only the first read leaves the page cache.
-PREFETCH_CACHE_READS = 8
+CRITICAL_INDEX_READS = 8
 COORDINATOR = os.environ.get("WAIT_COORDINATOR", "127.0.0.1")
 
 # At three repeats the miss rate varies by more than the arm difference.
 repeats = 7
 
-CLASSES = ("critical_index", "prefetch_cache")
+CLASSES = ("prefetch_cache", "critical_index")
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class Cell:
 cells = [Cell(arm) for arm in ("default", "heuristic", "size", "wait")]
 
 # The waited-for class, then the decoy. WAIT_GRID=1 runs every promoted share of the two.
-GRID = ("critical_index", "prefetch_cache")
+GRID = ("prefetch_cache", "critical_index")
 if os.environ.get("WAIT_GRID"):
     cells = [Cell(arm) for arm in arms.grid_arms(*GRID)]
 
@@ -49,9 +49,9 @@ def file_classes(cell):
     count = FILES_PER_UNIT * cell.units
     # Both couple every rank: the producers sit at the closing barrier while the consumer reads.
     coupled = max(2, ranks.world())
-    return (FileClass("critical_index", FILE_BYTES, accesses=1, ranks_coupled=coupled,
+    return (FileClass("prefetch_cache", FILE_BYTES, accesses=1, ranks_coupled=coupled,
                       synchronized=True, regime=Regime.DEADLINE, count=count),
-            FileClass("prefetch_cache", FILE_BYTES, accesses=PREFETCH_CACHE_READS,
+            FileClass("critical_index", FILE_BYTES, accesses=CRITICAL_INDEX_READS,
                       ranks_coupled=coupled, synchronized=True,
                       regime=Regime.BLOCKING, count=count))
 
@@ -67,11 +67,11 @@ def plan(cell, consts=None):
             "total": cell.units * FILES_PER_UNIT}
 
 
-def path_for(workdir, name, unit, producer, critical_index, placing):
-    at = unit * FILES_PER_UNIT + producer * placing["per"] + critical_index
+def path_for(workdir, name, unit, producer, prefetch_cache, placing):
+    at = unit * FILES_PER_UNIT + producer * placing["per"] + prefetch_cache
     directory = arms.tier_dir(os.path.join(workdir, name), at,
                               placing["counts"].get(name, 0), placing["total"])
-    return os.path.join(directory, "u%d_p%d_%d" % (unit, producer, critical_index))
+    return os.path.join(directory, "u%d_p%d_%d" % (unit, producer, prefetch_cache))
 
 
 def per_producer(cell):
@@ -109,17 +109,17 @@ def _consume(cell, workdir, unit, budget_ns, placing):
             if budget_ns and probe.NS() - started > budget_ns:
                 return staged, True          # dropped: the rest is worthless
             staged.append(probe.read_staged(
-                path_for(workdir, "critical_index", unit, p, i, placing), FILE_BYTES))
+                path_for(workdir, "prefetch_cache", unit, p, i, placing), FILE_BYTES))
     # A read that starts inside the window and ends outside it is late.
     return staged, bool(budget_ns and probe.NS() - started > budget_ns)
 
 
 def _report(cell, workdir, unit, placing):
-    for _pass in range(PREFETCH_CACHE_READS):
+    for _pass in range(CRITICAL_INDEX_READS):
         for p in range(PRODUCERS):
             for i in range(per_producer(cell)):
                 probe.read_staged(
-                    path_for(workdir, "prefetch_cache", unit, p, i, placing),
+                    path_for(workdir, "critical_index", unit, p, i, placing),
                     FILE_BYTES)
 
 

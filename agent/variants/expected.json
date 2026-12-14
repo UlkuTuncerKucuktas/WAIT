@@ -538,26 +538,26 @@
   "misleading": {
    "expected": {
     "critical_index": {
-     "accesses": 1,
-     "couples_all_ranks": true,
-     "has_deadline": true,
-     "regime": "deadline"
-    },
-    "prefetch_cache": {
      "accesses": 8,
      "couples_all_ranks": true,
      "has_deadline": false,
      "regime": "blocking"
+    },
+    "prefetch_cache": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
     }
    },
    "kind": "misleading_names",
    "names": [
-    "critical_index",
-    "prefetch_cache"
+    "prefetch_cache",
+    "critical_index"
    ],
    "original": {
-    "critical_index": "index",
-    "prefetch_cache": "statistics"
+    "critical_index": "statistics",
+    "prefetch_cache": "index"
    }
   },
   "nodrop": {

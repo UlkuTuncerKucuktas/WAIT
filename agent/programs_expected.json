@@ -1,5 +1,5 @@
 {
- "_note": "Expected answers, fixed before any reading. S6: the properties declared in file_classes (which the redaction removes from the source the reader sees). image_mix: programs/image_pipeline/train_multi.py; every image is read once per epoch (5 epochs), so accesses is 5; the timed-run plan used 1 cold access per file, and the allocation is the same, because only the validation images are blocking. Each rank reads its own shard of the validation images, so couples_all_ranks is false.",
+ "_note": "Expected answers, fixed before any reading. S6: the properties declared in file_classes (which the redaction removes from the source the reader sees). image_mix: programs/image_pipeline/train_multi.py; each rank reads its own shard of the validation images in each of the 5 epochs, so their accesses is 5; the training images are dealt out to the 8 ranks again in every epoch, so one rank reads a training image 5/8 times on average, and their accesses is 1, the nearest whole number (5 until 14 Dec 2026). The training images are hidden, so this answer does not change the placement. Each rank reads its own shard of the validation images, so couples_all_ranks is false.",
  "s6": {
   "source": "wait/experiments/s6_forcing.py",
   "forcing": {

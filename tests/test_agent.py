@@ -1,3 +1,5 @@
+import ast
+import glob
 import json
 import os
 import tempfile
@@ -28,7 +30,19 @@ class Redaction(unittest.TestCase):
             body = classify.redacted(source)
             self.assertIn("def measure(", body, name)
             self.assertIn("def prepare(", body, name)
-            self.assertGreater(len(body.splitlines()), 40, name)
+            self.assertGreater(len(body.splitlines()), 30, name)
+
+    def test_every_read_and_write_reaches_the_reader(self):
+        def called(tree):
+            return {classify._called(n) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+        io = {"read_staged", "_read", "_read_staged", "_load_one", "write_paths", "_report", "_consume",
+              "_emit", "_fill", "_fill_split", "_write", "pread", "compute", "sleep_seconds", "_prefetch"}
+        for path in [stage3.source_path(m) for m, _n in stage3.SCENARIOS.values()] + \
+                sorted(glob.glob("agent/variants/s*/*.py")):
+            with open(path) as fh:
+                source = fh.read()
+            body = classify.redacted(source)
+            self.assertEqual(called(ast.parse(source)) & io, called(ast.parse(body)) & io, path)
 
     def test_comments_and_docstrings_go(self):
         source = 'def f():\n    """Doc."""\n    x = 1  # note\n    return x\n'
@@ -37,9 +51,16 @@ class Redaction(unittest.TestCase):
         self.assertNotIn("note", body)
         self.assertIn("x = 1", body)
 
-    def test_a_hash_inside_a_string_is_not_a_comment(self):
-        body = classify.redacted('p = "a#b"\n')
-        self.assertIn('"a#b"', body)
+    def test_the_timing_goes_and_the_deadline_stays(self):
+        for name, source, _names in self._sources():
+            body = classify.redacted(source)
+            for word in ("repeats", "cells", "_stall", "release_ns", "gather"):
+                self.assertNotIn(word, body, name)
+        with open("wait/experiments/s3_deadline.py") as fh:
+            body = classify.redacted(fh.read())
+        self.assertIn("probe.NS() - started > budget_ns", body)
+        self.assertIn("_report(cell, workdir, unit, placing)", body)
+        self.assertIn("'statistics', unit, p, i, placing", body)
 
 
 class Anonymisation(unittest.TestCase):
