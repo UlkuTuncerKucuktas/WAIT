@@ -46,8 +46,16 @@ def image():
 
 def main():
     settings = dict(forcing(), **image())
-    arm_rows, paired_rows = [], []
+    arm_rows, paired_rows, part_rows = [], [], []
     for setting, runs in sorted(settings.items()):
+        if setting != "forcing":
+            wait = runs["wait"]
+            for rule in OTHERS:
+                keys = sorted(set(runs[rule]) & set(wait))
+                diff = {m: [runs[rule][k][m] - wait[k][m] for k in keys] for m in ("total_s", "eval_cold_s", "train_s")}
+                rest = [t - c for t, c in zip(diff["total_s"], diff["eval_cold_s"])]
+                part_rows.append([setting, rule, len(keys), st.median(diff["eval_cold_s"]), st.median(diff["train_s"]),
+                                  st.median(rest), min(rest), max(rest)])
         main_metric = "step_loop_s" if setting == "forcing" else "total_s"
         for rule in OTHERS + ("wait",):
             got = list(runs[rule].values())
@@ -77,6 +85,11 @@ def main():
         w.writerow(["setting", "metric", "rule", "pairs", "wait_faster", "saving", "ci95_lo", "ci95_hi",
                     "default_median", "saving_pct", "ci95_lo_pct", "ci95_hi_pct", "wilcoxon_p", "holm_p"])
         w.writerows(paired_rows)
+    # Each image pair split into the cold read, the training passes and the rest of the run (other rule minus WAIT).
+    with open("out/results/image_parts.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["setting", "rule", "pairs", "cold_read_s", "train_s", "rest_s", "rest_min_s", "rest_max_s"])
+        w.writerows(part_rows)
 
 
 if __name__ == "__main__":
