@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:41:46Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "index",
+      "reason": "`_consume` is called synchronously (t0 = probe.NS(); got, missed = _consume(...); consume.append(probe.NS()-t0)) and must finish before the consumer can reach `barrier.wait()`; meanwhile producers/idle ranks have nothing left to do after `barrier.broadcast()` and go straight to the same `barrier.wait()`, so the whole job is parked waiting on this one rank's reads. The `budget_ns` argument passed in is never compared against elapsed time inside `_consume`, which unconditionally `return staged, False`, so no deadline is actually enforced in the control flow, and each (p,i) index file is fetched exactly once per unit via the single `probe.read_staged(...)` call in the nested `for p / for i` loop (no repeat pass over the same file).",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "`_report` runs inline on the consumer rank right before `barrier.wait()` with no overlapping compute, and since producers/idle ranks already sit idle at that same `barrier.wait()` after `broadcast()`, they are held until `_report` completes too, coupling every rank to this one rank's reads; there is no budget or time check anywhere in `_report` (it only runs when `missed` is False, which `_consume` always returns) so no window constrains it, and the `for _pass in range(STATISTICS_READS)` outer loop re-reads the exact same `path_for(..., p, i, ...)` statistics file STATISTICS_READS=8 times for a given (p,i) within one unit.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.2025162,
+  "duration_ms": 221119,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3497,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3497,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.2025162,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 18830,
+      "provider": "firstParty",
+      "thinkingTokens": 18150,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3497,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 18830,
+    "thinking": 18150
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:32:08Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Tiles are read entirely inside the separate `_prefetch` worker process ahead of need, buffered through a depth-8 queue, so the main loop's `queue.get()` only waits if prefetch falls behind -- by design the read is overlapped with the main loop's compute/mask work rather than sitting in the critical path, and only the worker process touches each tile file once via `_get_tile`.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In `measure`, each iteration calls `_get_mask` synchronously in the main loop (`staged.append(_get_mask(...))`) before `probe.sleep_seconds(compute_s)`, so the process doing the measurement stops and waits for that single read before any compute happens, and no other process is held up during it since the prefetch worker keeps running its own tile loop independently.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.0274922,
+  "duration_ms": 17169,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2781,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2781,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0274922,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1614,
+      "provider": "firstParty",
+      "thinkingTokens": 1177,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2781,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 1614,
+    "thinking": 1177
+  }
+}

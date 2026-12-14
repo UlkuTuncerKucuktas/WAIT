@@ -1,0 +1,614 @@
+{
+ "s1": {
+  "comprehension": {
+   "expected": {
+    "manifest": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "manifest",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "manifest": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  },
+  "deadcode": {
+   "expected": {
+    "manifest": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "manifest",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "manifest": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  },
+  "flattened": {
+   "expected": {
+    "manifest": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "manifest",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "manifest": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  },
+  "helper2": {
+   "expected": {
+    "manifest": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "manifest",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "manifest": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  },
+  "misleading": {
+   "expected": {
+    "prefetch_cache": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "misleading_names",
+   "names": [
+    "prefetch_cache",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "prefetch_cache": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  },
+  "nobarrier": {
+   "expected": {
+    "manifest": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "changing",
+   "names": [
+    "manifest",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "manifest": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  },
+  "rename": {
+   "expected": {
+    "manifest": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "shard": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "sidecar": {
+     "accesses": 200,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "manifest",
+    "sidecar",
+    "shard"
+   ],
+   "original": {
+    "manifest": "manifest",
+    "shard": "shard",
+    "sidecar": "sidecar"
+   }
+  }
+ },
+ "s2": {
+  "comprehension": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  },
+  "deadcode": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  },
+  "executor": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  },
+  "flattened": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  },
+  "helper2": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  },
+  "misleading": {
+   "expected": {
+    "critical_index": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    },
+    "prefetch_cache": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "misleading_names",
+   "names": [
+    "critical_index",
+    "prefetch_cache"
+   ],
+   "original": {
+    "critical_index": "tiles",
+    "prefetch_cache": "masks"
+   }
+  },
+  "rename": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "hidden"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  },
+  "sync": {
+   "expected": {
+    "masks": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "tiles": {
+     "accesses": 1,
+     "couples_all_ranks": false,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "changing",
+   "names": [
+    "tiles",
+    "masks"
+   ],
+   "original": {
+    "masks": "masks",
+    "tiles": "tiles"
+   }
+  }
+ },
+ "s3": {
+  "comprehension": {
+   "expected": {
+    "index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
+    },
+    "statistics": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "index",
+    "statistics"
+   ],
+   "original": {
+    "index": "index",
+    "statistics": "statistics"
+   }
+  },
+  "deadcode": {
+   "expected": {
+    "index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
+    },
+    "statistics": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "index",
+    "statistics"
+   ],
+   "original": {
+    "index": "index",
+    "statistics": "statistics"
+   }
+  },
+  "flattened": {
+   "expected": {
+    "index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
+    },
+    "statistics": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "index",
+    "statistics"
+   ],
+   "original": {
+    "index": "index",
+    "statistics": "statistics"
+   }
+  },
+  "helper2": {
+   "expected": {
+    "index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
+    },
+    "statistics": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "index",
+    "statistics"
+   ],
+   "original": {
+    "index": "index",
+    "statistics": "statistics"
+   }
+  },
+  "misleading": {
+   "expected": {
+    "critical_index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
+    },
+    "prefetch_cache": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "misleading_names",
+   "names": [
+    "critical_index",
+    "prefetch_cache"
+   ],
+   "original": {
+    "critical_index": "index",
+    "prefetch_cache": "statistics"
+   }
+  },
+  "nodrop": {
+   "expected": {
+    "index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    },
+    "statistics": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "changing",
+   "names": [
+    "index",
+    "statistics"
+   ],
+   "original": {
+    "index": "index",
+    "statistics": "statistics"
+   }
+  },
+  "rename": {
+   "expected": {
+    "index": {
+     "accesses": 1,
+     "couples_all_ranks": true,
+     "has_deadline": true,
+     "regime": "deadline"
+    },
+    "statistics": {
+     "accesses": 8,
+     "couples_all_ranks": true,
+     "has_deadline": false,
+     "regime": "blocking"
+    }
+   },
+   "kind": "preserving",
+   "names": [
+    "index",
+    "statistics"
+   ],
+   "original": {
+    "index": "index",
+    "statistics": "statistics"
+   }
+  }
+ }
+}

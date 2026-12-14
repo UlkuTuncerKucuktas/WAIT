@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:38:47Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "critical_index",
+      "reason": "_consume aborts further reads once probe.NS() - started > budget_ns, so the per-unit read of a critical_index file must land inside the broadcast 'budget_ns' window or the remaining files are simply dropped (missed=True), and since producers/idle ranks have nothing left to do but hit the trailing barrier.wait() after broadcast, they sit idle at that barrier until the consumer's single read of each unit's file finishes.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "prefetch_cache",
+      "reason": "_report re-reads each unit's prefetch_cache file once per pass over 'for _pass in range(PREFETCH_CACHE_READS)' with no time-budget check at all, so the 8 reads per file are plain synchronous foreground reads on the consumer, and because the other ranks have already reached their barrier.wait() call for the unit, they are held there until the consumer (which runs _report only if not missed) finishes all 8 passes.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.10343219999999999,
+  "duration_ms": 102512,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3596,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3596,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.10343219999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 8882,
+      "provider": "firstParty",
+      "thinkingTokens": 8403,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3596,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 8882,
+    "thinking": 8403
+  }
+}

@@ -1,0 +1,1 @@
+{"tag": "split_forcing_probe_7", "slurm_job": "7197323", "host": "barbun39", "measured_ns": 1797168211144488276, "files": 1024, "p50_ns": 12149885.0, "p90_ns": 24491699, "p99_ns": 211312455, "max_ns": 349045962, "sum_ns": 16849445206}

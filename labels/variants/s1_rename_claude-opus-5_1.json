@@ -1,0 +1,65 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:29:55Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "In each round every rank does `_timed_get(manifest(workdir, r, layout_plan))` between two `barrier.wait()` calls, so all ranks are held at the second barrier until the slowest read of that one shared `m%d` file completes, and since the path changes with `r` any single manifest file is read exactly once by a rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The `for i in range(sidecars_per_rank(cell)): _get(sidecar(workdir, me, i, ...))` loop runs after the barrier is released on the rank's own `sidecars/r%d` path while other ranks independently read their own, and it repeats inside `for r in range(cell.rounds)` so each sidecar file is read 200 times by its owning rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Each rank synchronously `_get`s its private `shards/r%d/s%d` files after the barrier with no other rank waiting on it, once per round, giving 200 reads of a single shard file by that rank.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.077118,
+  "duration_ms": 21239,
+  "git_rev": "693b6e7",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 4001,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4001,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.077118,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1461,
+      "provider": "firstParty",
+      "thinkingTokens": 586,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4001,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 1461,
+    "thinking": 586
+  }
+}

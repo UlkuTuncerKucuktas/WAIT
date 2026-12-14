@@ -1,0 +1,65 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:28:15Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "manifest(workdir, r, placing) does not depend on rank, so every rank reads the same shared file between the barrier.wait() immediately before (B1) and immediately after (B2) it in measure(), so all ranks stall at B2 until the slowest rank's manifest read completes; each round's file name 'm%d'%r is distinct, so a given file is read exactly once by a rank, and no timeout ever discards the result.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "sidecar(workdir, me, i, placing) bakes the calling rank's own id into the path ('r%d'%rank), so it is a private per-rank file read synchronously via _read() inline in the round loop, and the next barrier.wait() only occurs after the whole sidecar+shard batch, so other ranks are off doing their own private reads rather than waiting on this one access; because the path depends only on rank and index (not on round r), the same file s_i is reopened and read once per round across all 200 rounds, i.e. 200 accesses per rank, with no deadline logic anywhere.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "shard(workdir, me, i) also embeds the rank in its path ('r%d'%rank), making it a private file read synchronously by _read() with no barrier directly following each individual read (the next barrier.wait() gates the whole next round, not this specific access), so other ranks aren't held waiting on it; since the path is independent of the round index r, each per-rank shard file is re-read once every round for 200 rounds, giving 200 accesses, and there is no time-window/deadline enforcement.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.0887502,
+  "duration_ms": 77463,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4013,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4013,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0887502,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 7247,
+      "provider": "firstParty",
+      "thinkingTokens": 6553,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4013,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 7247,
+    "thinking": 6553
+  }
+}

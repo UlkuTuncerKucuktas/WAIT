@@ -1,0 +1,31 @@
+# Recorded 2026-10-07T11:35Z on arf-ui1 (login node)
+## lfs df -h /arf
+lustre1-OST002b_UUID      454.4T      321.4T      128.5T  72% /arf[OST:43]
+lustre1-OST002c_UUID       81.8T       58.6T       22.3T  73% /arf[OST:44] 
+lustre1-OST002d_UUID       81.8T       59.9T       21.1T  74% /arf[OST:45] 
+lustre1-OST002e_UUID      454.4T      319.3T      130.5T  71% /arf[OST:46]
+lustre1-OST002f_UUID      454.4T      337.2T      112.7T  75% /arf[OST:47]
+
+filesystem_summary:        12.6P        9.0P        3.4P  73% /arf
+
+
+## lfs df /arf (summary)
+lustre1-MDT0000_UUID  2882841080   272637840  2551990756  10% /arf[MDT:0] 
+lustre1-MDT0001_UUID  2882841080   479004840  2345623892  17% /arf[MDT:1] 
+lustre1-MDT0002_UUID  2882841080   237849156  2586779440   9% /arf[MDT:2] 
+lustre1-MDT0003_UUID  2882841080   228659052  2595969544   9% /arf[MDT:3] 
+filesystem_summary:  13818050634432 9888357579340 3789847370224  73% /arf
+
+## pools
+lustre1.flash: 24
+lustre1.disk: 24
+
+## compute node barbun27
+CPU(s):                          40
+Model name:                      Intel(R) Xeon(R) Gold 6148 CPU @ 2.40GHz
+Socket(s):                       2
+Mem:             376          22         349           4          10         353
+lfs: lfs 2.15.56
+2.15.56
+	CA type: MT4115
+		Rate: 100

@@ -1,0 +1,60 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-08T14:18:36Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume() the consumer's read of each index file is gated by 'if budget_ns and probe.NS() - started > budget_ns: return staged, True', so any index files not yet read when the per-unit time budget (derived from the producer's write time) expires are abandoned and counted in 'dropped', and since all producer/idle ranks have already reached the unconditional barrier.wait() after their broadcast call, they sit blocked until the consumer's bounded _consume() pass (one read per file per unit) returns.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report() has no time check and simply loops 'for _pass in range(STATISTICS_READS): for p ...: for i ...: probe.read_staged(...)', so the consumer rank is stalled doing 8 full sequential reads of each statistics file before it can reach barrier.wait(), and because every other rank is already parked at that same barrier.wait(), they are all held up until this fixed, uninterrupted read loop finishes.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "condition": "named",
+  "cost_usd": 0.11549620000000001,
+  "duration_ms": 119197,
+  "git_rev": "ffcca33",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3487,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3487,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.11549620000000001,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 10132,
+      "provider": "firstParty",
+      "thinkingTokens": 9671,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s3",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3487,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 10132,
+    "thinking": 9671
+  }
+}

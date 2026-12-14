@@ -1,0 +1,65 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:29:27Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "prefetch_cache",
+      "reason": "In measure(), the read of prefetch_cache(workdir, r, placing) is sandwiched between barrier.wait() calls (one right before, one right after), so every rank is held at the post-read barrier until the slowest rank's read finishes -- exactly what release_ns()/ranks_near_max() are built to quantify -- and since the filename embeds the round index r ('m%d'%round_index), each distinct file is opened and read only once per rank over the whole run.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The sidecar reads ('for i in range(sidecars_per_rank(cell)): _read(sidecar(...))') happen after barrier B with no further barrier guarding them, so each rank races through its own sidecar reads independent of the others (not held at a shared sync point for this specific access), and because sidecar(workdir, me, i, placing) does not depend on the round index r, the same file is reopened and read once per outer round, i.e. cell.rounds=200 times per rank.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "The shard reads ('for i in range(cell.shards_per_rank): _read(shard(...))') run immediately after the sidecar loop with no intervening barrier, so a rank proceeds on its own schedule rather than being blocked by other ranks' progress on this access, and since shard(workdir, rank, index) is independent of the round index, the same shard file is re-read once every round, giving cell.rounds=200 reads per rank.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.08585419999999999,
+  "duration_ms": 75004,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4079,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4079,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.08585419999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 6931,
+      "provider": "firstParty",
+      "thinkingTokens": 6226,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4079,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 6931,
+    "thinking": 6226
+  }
+}

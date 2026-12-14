@@ -1,0 +1,68 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-11-08T14:13:40Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round's class_a read is bracketed by 'barrier.wait()' immediately before and after the '_read_staged(class_a(...))' call, so every rank must finish its read before any proceeds past the following barrier, and because the path depends only on round_index (not rank), all ranks target the same file at once; the path embeds round_index so a given file (e.g. 'm5') is opened and read exactly once overall, not repeated across rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The per-round loop 'for i in range(class_cs_per_rank(cell)): _read(class_c(workdir, me, i, placing), ...)' runs between the round's barriers with no additional synchronization, so while one rank reads, the others are executing their own class_c/class_b reads rather than waiting; since the path depends only on rank and index i (not on the round r), the same file is reopened and read once per round across all cell.rounds=200 rounds by that rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Like class_c, the 'for i in range(cell.class_bs_per_rank): _read(class_b(workdir, me, i), ...)' loop happens outside any barrier, so other ranks are busy with their own reads rather than blocked on this one, and since class_b's path depends only on rank and i (not round), the same file is reread once every round for 200 rounds by that rank.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "condition": "anon",
+  "cost_usd": 0.0646322,
+  "duration_ms": 51183,
+  "git_rev": "ffcca33",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3961,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3961,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0646322,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 4856,
+      "provider": "firstParty",
+      "thinkingTokens": 4187,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s1",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3961,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 4856,
+    "thinking": 4187
+  }
+}

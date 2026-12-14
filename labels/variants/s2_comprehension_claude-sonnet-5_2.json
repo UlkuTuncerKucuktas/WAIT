@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:30:50Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read inside the separate `_prefetch` worker process that runs concurrently with the main loop's `queue.get()`/compute-sleep, so under the PREFETCH_DEPTH=8 pipelining the rank's own code path is not stalled on the actual `read_staged` call for tiles, only on the queue handoff.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "`staged.append(probe.read_staged(path_for(workdir, \"masks\", i, placing), ITEM_BYTES))` is called synchronously in the main per-item loop before the compute sleep, so the rank stops and waits for each mask read to finish before proceeding, with no other process overlapping it.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.029554200000000003,
+  "duration_ms": 19754,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2709,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2709,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.029554200000000003,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1849,
+      "provider": "firstParty",
+      "thinkingTokens": 1451,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2709,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 1849,
+    "thinking": 1451
+  }
+}

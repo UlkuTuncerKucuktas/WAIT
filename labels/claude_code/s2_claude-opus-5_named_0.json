@@ -1,0 +1,60 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-08T14:13:50Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Each tile file is read once by the separate `_prefetch` multiprocessing.Process via `probe.read_staged(path_for(workdir,'tiles',i,...))`, running ahead of the main loop behind a depth-8 queue so the read overlaps the `probe.sleep_seconds(compute_s)` compute rather than stopping anyone.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "The main loop performs `staged.append(probe.read_staged(path_for(workdir,'masks',i,...)))` inline and times it as `gated`/`masks_stall_ns` before it can proceed to the compute sleep, and only that one process is held up (the prefetch worker keeps reading tiles meanwhile), with each mask file read exactly once.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "condition": "named",
+  "cost_usd": 0.039578,
+  "duration_ms": 8819,
+  "git_rev": "ffcca33",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 2562,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2562,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.039578,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 535,
+      "provider": "firstParty",
+      "thinkingTokens": 147,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "run": 0,
+  "scenario": "s2",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2562,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 535,
+    "thinking": 147
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-26T19:39:31Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "train_images",
+      "reason": "The train DataLoader is built with num_workers=WORKERS and prefetch_factor=PREFETCH, so background worker processes decode and queue images while the main rank is busy in opt.zero_grad()/backward()/opt.step() on the previous batch, meaning next(it) in the training while-loop normally returns already-prepared data rather than making the rank wait; each rank only ever advances its own sampler/iterator (DistributedSampler(train, ...) shards the data per-rank) so no other rank is held up, there is no deadline logic anywhere in the loop, and the 'for epoch in range(EPOCHS)' loop causes the full train set to be traversed once per epoch, i.e. EPOCHS(=5 default) accesses per file.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "val_images",
+      "reason": "vloader is created with num_workers=0, so there is no background prefetching and the explicit 'a = time.monotonic(); x, y = next(vit); load_s += ...' call inside the eval while-loop synchronously decodes the image in the same thread before model(x) can run, making the rank stop and wait for each access; DistributedSampler(val, shuffle=False) only shards work for the calling rank so other ranks are unaffected, there is no time-window/deadline check, and the per-epoch 'while True: next(vit)' loop inside 'for epoch in range(EPOCHS)' means each file is read once per epoch, i.e. EPOCHS(=5 default) accesses.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.047848,
+  "duration_ms": 32217,
+  "git_rev": "35cd2a6",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4671,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4671,
+      "cacheReadInputTokens": 0,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.047848,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2916,
+      "provider": "firstParty",
+      "thinkingTokens": 2260,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4671,
+    "cache_read_input": 0,
+    "input": 2,
+    "output": 2916,
+    "thinking": 2260
+  }
+}

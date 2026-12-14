@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:33:17Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "In measure(), `probe.read_staged(path_for(workdir, \"tiles\", i, placing), ITEM_BYTES)` is called synchronously and its elapsed time is captured into `waits` before the loop proceeds to the masks read and compute sleep, so the issuing rank stalls on it; other ranks run their own independent measure() loops with no barrier shown, so only the calling rank blocks; there is no time-window check anywhere, and each of the ITEMS distinct tiles files (path_for ... i) is opened/read exactly once per rank in that loop.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "`staged.append(probe.read_staged(path_for(workdir, \"masks\", i, placing), ITEM_BYTES))` is a direct call whose result (and timing into `gated`) is required before `probe.sleep_seconds(compute_s)` runs, so the calling rank waits on it; as with tiles there is no synchronization point shown that would stall other ranks, and no deadline logic exists; each of the ITEMS distinct masks files is read exactly once per rank in the loop.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.0293442,
+  "duration_ms": 19480,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2684,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2684,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0293442,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1838,
+      "provider": "firstParty",
+      "thinkingTokens": 1334,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2684,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 1838,
+    "thinking": 1334
+  }
+}

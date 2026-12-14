@@ -1,0 +1,61 @@
+# WAIT: Waiting-Aware I/O Tiering for Lustre
+
+Code, workloads and measurements for the journal version of the WAIT paper.
+WAIT places the files a parallel job waits on onto Data-on-MDT (DoM) or the
+flash pool of a Lustre file system, within a budget, from what a language model
+reads in the job's source. All runs were on TRUBA (barbun nodes, `/arf`).
+
+The journal version is on the branch `main`. The conference version is on the
+branch `conference`.
+
+## Layout
+
+- `wait/`: the value model, the allocators, the harness and the workloads
+  (`experiments/`).
+- `programs/image_pipeline/`: the image pipeline.
+- `agent/`: the reader, its evaluation and the rewritten variants of S1 to S3.
+- `scripts/`: SLURM scripts. Each header has the commands that were run.
+- `out/ledgers/`: one JSON line per measured cell. `out/profiles/`: what was
+  parsed from the Darshan logs. `out/inputs/`: what the timed runs read.
+  `out/results/`: the numbers in the paper.
+- `labels/`: the reader's answers.
+- `analysis/`: from ledgers to results. `paper/`: from results to the tables
+  and figures.
+
+The Darshan logs and the Imagenette archives are not included.
+
+## Names in the code
+
+| Paper | Code |
+|---|---|
+| barrier, hidden, deadline workloads | S1, S2, S3 (`s1_barrier`, `s2_hidden`, `s3_deadline`) |
+| forcing workload | S6 (`s6_forcing`), ledgers `forcing_probe_*` (the `_probe` files hold the disk check) |
+| small network, MobileNet | `tiny`, `mobilenet` |
+| Default | `default` (S1 to S3), `default_home` (forcing, image) |
+| Counts | `heuristic` (S1 to S3 ledgers), `counts_profile` (forcing), `counts` (image) |
+| Time per byte | `tpb` |
+| WAIT | `wait` (S1 to S3, DoM only), `wait_menu` (forcing, image, DoM and flash) |
+
+## Regenerate the results
+
+From the repository root, with Python 3.9 or later (matplotlib for the figures):
+
+```bash
+python3 -B analysis/read_cost.py       # Table 1 and out/inputs/layout_costs.json
+python3 -B analysis/constructed.py     # Table 2, constructed workloads
+python3 -B analysis/timed.py           # Table 2, last three rows, and Table 3
+python3 -B analysis/readings.py        # Table 4
+python3 -B paper/tables.py             # paper/tables/*.tex
+python3 -B paper/fig1_placement.py     # Fig. 1, a schematic
+python3 -B paper/fig2_savings.py       # Fig. 2
+```
+
+`analysis/profiles.py`, `analysis/dom_saving.py` and
+`analysis/image_profiles.py` made the committed inputs. The first needs the
+Darshan logs on TRUBA.
+
+## Tests
+
+```bash
+python3 -B -m unittest discover -s tests -t .
+```

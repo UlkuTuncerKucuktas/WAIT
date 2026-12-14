@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:33:01Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read by the separate helper process in _producer_loop, which runs ahead filling a depth-8 queue while the main loop sleeps/computes and reads masks, so the main rank only waits on q.get() and the tile read itself is overlapped with computation rather than blocking any rank directly.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "in measure(), probe.read_staged(path_for(...,'masks',...)) is called synchronously in the main loop and its elapsed time is captured in 'gated' before the subsequent probe.sleep_seconds(compute_s), so the rank performing it stops and waits for each of the cell.items (300) reads to finish before proceeding, and since there is no barrier/other-rank coordination shown, only that rank is blocked.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.0278962,
+  "duration_ms": 18710,
+  "git_rev": "693b6e7",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2757,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2757,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0278962,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1664,
+      "provider": "firstParty",
+      "thinkingTokens": 1241,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2757,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 1664,
+    "thinking": 1241
+  }
+}

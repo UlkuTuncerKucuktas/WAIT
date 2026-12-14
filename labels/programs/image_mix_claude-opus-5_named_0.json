@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-26T19:37:47Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "train_images",
+      "reason": "The training DataLoader uses num_workers=4 with prefetch_factor=4, so image reads happen in background worker processes overlapped with the forward/backward/opt.step() compute in the main loop, and each rank only touches its own DistributedSampler shard, re-reading each assigned image once per epoch for EPOCHS=5 epochs.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "val_images",
+      "reason": "vloader is built with num_workers=0, so next(vit) reads and decodes in the main process while the rank stalls (time accumulated into load_s) before it can run model(x); the other ranks are meanwhile doing their own eval passes and only meet at the later dist.all_reduce, and each rank re-reads its own validation shard once per epoch for 5 epochs.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.06550500000000001,
+  "duration_ms": 10926,
+  "git_rev": "35cd2a6",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 4627,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4627,
+      "cacheReadInputTokens": 0,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.06550500000000001,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 769,
+      "provider": "firstParty",
+      "thinkingTokens": 380,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4627,
+    "cache_read_input": 0,
+    "input": 2,
+    "output": 769,
+    "thinking": 380
+  }
+}

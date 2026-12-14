@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-26T19:42:20Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "forcing",
+      "reason": "Rank 0's forcing read sits between two barrier.wait() calls in the step loop, so every other rank is held at the second barrier until that single read completes, and each step's file (forcing_path depends on t) is read exactly once.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "chunk",
+      "reason": "Each rank's chunk files are read by its own background Prefetcher thread (_run calling _read) while the main thread runs compute(n_hash) in the step loop, overlapping the I/O with computation for that rank only, and each chunk index i is taken exactly once via pf.take(i).",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.0493542,
+  "duration_ms": 27887,
+  "git_rev": "35cd2a6",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 5889,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 5889,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0493542,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2557,
+      "provider": "firstParty",
+      "thinkingTokens": 2200,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 5889,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2557,
+    "thinking": 2200
+  }
+}

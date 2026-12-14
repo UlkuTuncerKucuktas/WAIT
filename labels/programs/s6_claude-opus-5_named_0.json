@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-26T19:37:45Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "forcing",
+      "reason": "Each step only rank 0 does `_read(forcing_path(workdir, t, fw), FORCING_BYTES)` sandwiched between two `barrier.wait()` calls, so every other rank is held at the barrier until that one read of that one per-step file (read exactly once, since each step t names a distinct file f%d) completes.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "chunk",
+      "reason": "A rank's own chunk files are read once each by the background `Prefetcher` thread running `depth` reads ahead while the main loop does `compute(n_hash)`, and `pf.take(i)` only ever blocks the owning rank (the paths are `chunk_path(workdir, me, ...)`), never the others.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.08447500000000001,
+  "duration_ms": 8756,
+  "git_rev": "35cd2a6",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 6969,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 6969,
+      "cacheReadInputTokens": 0,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.08447500000000001,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 591,
+      "provider": "firstParty",
+      "thinkingTokens": 223,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 6969,
+    "cache_read_input": 0,
+    "input": 2,
+    "output": 591,
+    "thinking": 223
+  }
+}

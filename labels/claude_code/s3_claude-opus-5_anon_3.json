@@ -1,0 +1,60 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-11-08T14:16:43Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "`_consume` guards every `read_staged` with `if budget_ns and probe.NS() - started > budget_ns: return staged, True`, so each class_a file's single read must land inside the broadcast production-time budget or the unit is counted in `dropped`, while all other ranks sit at the unit's closing `barrier.wait()`.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "`_report` re-reads each class_b file `for _pass in range(CLASS_B_READS)` = 8 times with no `budget_ns` check, and the consumer must finish them before reaching `barrier.wait()`, where every producer and idle rank is already blocked.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "condition": "anon",
+  "cost_usd": 0.073048,
+  "duration_ms": 22400,
+  "git_rev": "ffcca33",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 3429,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3429,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.073048,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1527,
+      "provider": "firstParty",
+      "thinkingTokens": 793,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "run": 3,
+  "scenario": "s3",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3429,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 1527,
+    "thinking": 793
+  }
+}

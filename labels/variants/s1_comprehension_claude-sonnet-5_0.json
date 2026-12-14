@@ -1,0 +1,65 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:26:40Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round's manifest read (`_read_staged(manifest(workdir, r, placing), ...)`) is sandwiched between two `barrier.wait()` calls, so every rank is held at the synchronization point until the slowest rank's manifest read finishes (couples all ranks, blocking), and because the path encodes `round_index` (`'m%d' % round_index`) a given rank touches a distinct manifest file each round, i.e. one read per file.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The list comprehension `[_read(sidecar(workdir, me, i, placing), SIDECAR_BYTES) for i in range(sidecars_per_rank(cell))]` uses synchronous `os.pread`/`os.open` with a path independent of the round, so the same file is re-read once per round for all 200 rounds (ROUNDS), and although no barrier immediately follows it, the `barrier.wait()` at the top of the next round forces every rank to wait until all ranks have finished this read, coupling all ranks.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "`[_read(shard(workdir, me, i), SHARD_BYTES) for i in range(cell.shards_per_rank)]` reads the same round-independent shard path via blocking `os.pread` once per round across all 200 rounds, and as with sidecars the next round's `barrier.wait()` makes every rank wait for the slowest rank's shard reads before proceeding, coupling all ranks.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.07123399999999999,
+  "duration_ms": 53657,
+  "git_rev": "7fbdbcc",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 5135,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 5135,
+      "cacheReadInputTokens": 0,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.07123399999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 5069,
+      "provider": "firstParty",
+      "thinkingTokens": 4362,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 5135,
+    "cache_read_input": 0,
+    "input": 2,
+    "output": 5069,
+    "thinking": 4362
+  }
+}

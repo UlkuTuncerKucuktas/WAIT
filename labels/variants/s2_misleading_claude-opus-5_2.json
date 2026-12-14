@@ -1,0 +1,57 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-11-10T07:32:30Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "critical_index",
+      "reason": "Read only by _prefetch running in a separate multiprocessing.Process started before the timed loop, so its read_staged calls overlap the main loop's probe.sleep_seconds(compute_s) behind a depth-8 queue, and each of its files is read once per measure across repeats = 5 passes.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "prefetch_cache",
+      "reason": "Its read_staged call sits inline in the measured loop between t1 and gated.append, so the rank cannot reach probe.sleep_seconds until the open/fstat/pread completes, and only that rank waits (the prefetch process is busy with its own reads); each file is read once per measure over repeats = 5.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "cost_usd": 0.076913,
+  "duration_ms": 28989,
+  "git_rev": "693b6e7",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 2678,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2678,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.076913,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1982,
+      "provider": "firstParty",
+      "thinkingTokens": 1167,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2678,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 1982,
+    "thinking": 1167
+  }
+}

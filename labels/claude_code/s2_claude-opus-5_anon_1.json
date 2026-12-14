@@ -1,0 +1,60 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-11-08T14:14:27Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In the main loop each item's `probe.read_staged(path_for(..., \"class_a\", i, ...))` is timed inline (`gated`) and the rank cannot reach `probe.sleep_seconds(compute_s)` until that single read of that file returns, and nothing holds other ranks at a barrier for it.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "`_prefetch` runs in a separate `multiprocessing.Process` reading each class_b file once ahead of the consumer through a `Queue(maxsize=PREFETCH_DEPTH)`, so the read is overlapped with the main loop's compute sleep rather than blocking any rank's own work.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.319 (Claude Code)",
+  "condition": "anon",
+  "cost_usd": 0.040018,
+  "duration_ms": 8857,
+  "git_rev": "ffcca33",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 2566,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2566,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.040018,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 551,
+      "provider": "firstParty",
+      "thinkingTokens": 189,
+      "webSearchRequests": 0
+    }
+  },
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "run": 1,
+  "scenario": "s2",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2566,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 551,
+    "thinking": 189
+  }
+}
