@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:24:20Z",
+  "answered_utc": "2026-12-14T13:59:27Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "forcing",
-      "reason": "Only rank 0 performs `_read(forcing_path(...))` between two `barrier.wait()` calls in the measure loop, so every other rank is held at the second barrier until that single read finishes, and each per-step forcing file (f%d % t) is read exactly once by that rank.",
+      "reason": "Rank 0 performs a synchronous `_read(forcing_path(...))` between two `barrier.wait()` calls in the per-step loop, so it stalls on the read before continuing, and every other rank is held at the second `barrier.wait()` until that read finishes, coupling all ranks to the single access per forcing file (one file per step, read once by rank 0, no deadline check anywhere).",
       "regime": "blocking"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "chunk",
-      "reason": "The Prefetcher's background thread reads a rank's own chunk files ahead of need (bounded by `depth`) while the main thread does `barrier.wait()`/`compute()`, so `pf.take(i)` normally returns without the rank stalling, each rank only ever accesses its own `mine` paths (no barrier tied to chunk reads), and each chunk file in `self.paths` is read exactly once in `_run`.",
+      "reason": "Each chunk file is read exactly once by its owning rank inside `Prefetcher._run`, which runs in a background thread that reads ahead (bounded by `depth`) while the owning rank's main thread proceeds through `barrier.wait()`, the forcing read, and `compute()`, overlapping the I/O with computation for that rank only (`mine = [chunk_path(...) for rank me]`), with no other ranks blocked and no time-window check.",
       "regime": "hidden"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0493702,
-  "duration_ms": 26993,
-  "git_rev": "ceea86f",
-  "launch": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16 WAIT_S6_HASHES=64",
+  "cost_usd": 0.0463722,
+  "duration_ms": 24830,
+  "git_rev": "2474860",
+  "launch": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 5758,
+      "cacheCreationEphemeral1hInputTokens": 5481,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 5758,
+      "cacheCreationInputTokens": 5481,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0493702,
+      "costUSD": 0.0463722,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 2611,
+      "outputTokens": 2422,
       "provider": "firstParty",
-      "thinkingTokens": 2191,
+      "thinkingTokens": 1956,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 5758,
+    "cache_creation_input": 5481,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 2611,
-    "thinking": 2191
+    "output": 2422,
+    "thinking": 1956
   }
 }

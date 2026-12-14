@@ -10,10 +10,13 @@
 # The forcing workload, read 30 min after writing. Each repeat is a prepare job
 # that submits its measure job and the next prepare job.
 #   WAIT_SPLIT_REPEAT=1 WAIT_REPEATS=1 WAIT_BASE_ROOT=$HOME/jise_data/s6 WAIT_S6_STEPS=200 \
-#   WAIT_S6_CHUNK_KIB=64 WAIT_S6_CHUNK_MIB_PER_RANK=50 WAIT_S6_COMPUTE_MS=180 WAIT_S6_HASHES=64 \
+#   WAIT_S6_CHUNK_KIB=64 WAIT_S6_CHUNK_MIB_PER_RANK=50 WAIT_S6_HASHES=64 \
 #   WAIT_S6_ARMS="default_home size counts_profile tpb wait_menu" \
 #   sbatch -N1 -J forcing_probe_1_prep scripts/split.sh prepare wait.experiments.s6_forcing 16 forcing_probe 1 12
 # Repeats 11 and 12 failed the disk check and were replaced by 13 and 14.
+# The three profiles of Counts and Time per byte, with half the computation:
+#   WAIT_DARSHAN=1 WAIT_S6_HASHES=32 WAIT_S6_ARMS=default_home, the other settings as above,
+#   with -J forcing_profile_1_prep ... forcing_profile 1 3
 set -eu
 MODE=$1; MODULE=$2; TASKS=$3
 if [ "$MODE" = prepare ]; then TAGBASE=$4; INDEX=$5; COUNT=$6; TAG=${TAGBASE}_$INDEX; else TAG=$4; fi

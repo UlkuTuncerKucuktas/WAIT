@@ -11,7 +11,7 @@ s6,claude-opus-5,accesses,10,10
 s6,claude-opus-5,couples_all_ranks,10,10
 s6,claude-opus-5,has_deadline,10,10
 s6,claude-opus-5,regime,10,10
-s6,claude-sonnet-5,accesses,10,6
+s6,claude-sonnet-5,accesses,10,8
 s6,claude-sonnet-5,couples_all_ranks,10,10
 s6,claude-sonnet-5,has_deadline,10,10
 s6,claude-sonnet-5,regime,10,10

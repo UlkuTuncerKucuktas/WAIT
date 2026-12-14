@@ -19,7 +19,7 @@ LAUNCH = {
     "s1": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
     "s2": "one process, and WAIT_SCALE=1",
     "s3": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
-    "s6": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16 WAIT_S6_HASHES=64",
+    "s6": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16",
     "image_mix": "8 ranks on two nodes, 4 per node, and WAIT_SCALE=8 WAIT_IMG_WORKERS=6 "
                  "WAIT_IMG_PREFETCH=8 WAIT_IMG_EVAL_SCALE=1.25",
 }

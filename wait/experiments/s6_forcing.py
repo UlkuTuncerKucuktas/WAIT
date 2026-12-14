@@ -31,14 +31,15 @@ class Cell:
     chunk_kib: int = 64
     chunk_mib_per_rank: int = 50
     depth: int = 8
-    compute_ms: int = 180
+    # SHA-256 of 1 MiB per step; 64 take about 160 ms on a barbun node.
+    hashes: int = 64
     budget_pct: int = 100
 
 
 def _cells():
     common = dict(steps=_env("WAIT_S6_STEPS", 200), chunk_kib=_env("WAIT_S6_CHUNK_KIB", 64),
                   chunk_mib_per_rank=_env("WAIT_S6_CHUNK_MIB_PER_RANK", 50),
-                  depth=_env("WAIT_S6_DEPTH", 8), compute_ms=_env("WAIT_S6_COMPUTE_MS", 180),
+                  depth=_env("WAIT_S6_DEPTH", 8), hashes=_env("WAIT_S6_HASHES", 64),
                   budget_pct=_env("WAIT_S6_BUDGET_PCT", 100))
     names = (os.environ.get("WAIT_S6_ARMS") or " ".join(ARMS)).split()
     return [Cell(a, **common) for a in names]
@@ -203,15 +204,6 @@ class Prefetcher:
 _BUF = b"\x5a" * MIB
 
 
-def _calibrate(target_ms):
-    n, t0 = 0, probe.NS()
-    while probe.NS() - t0 < 200e6:
-        hashlib.sha256(_BUF).digest()
-        n += 1
-    per = (probe.NS() - t0) / n
-    return max(0, int(round(target_ms * 1e6 / per)))
-
-
 def compute(n):
     # sha256 releases the GIL, so the prefetch thread runs during the compute.
     for _ in range(n):
@@ -242,8 +234,6 @@ def measure(cell, workdir):
     need = collections.defaultdict(list)
     for i in range(per):
         need[i * cell.steps // per].append(i)
-    fixed = os.environ.get("WAIT_S6_HASHES")
-    n_hash = int(fixed) if fixed else _calibrate(cell.compute_ms)
     barrier = ranks.Barrier(COORDINATOR, size=size, me=me)
     barrier.wait()
     pf = Prefetcher(mine, chunk_bytes(cell), cell.depth)
@@ -262,13 +252,13 @@ def measure(cell, workdir):
         barrier.wait()
         wait_ns.append(probe.NS() - t0)
         c0 = probe.NS()
-        compute(n_hash)
+        compute(cell.hashes)
         comp_ns += probe.NS() - c0
     run_ns = probe.NS() - start
     pf.thread.join()
     gathered = barrier.gather({"run_ns": run_ns, "wait_ns": sum(wait_ns), "stall_ns": stall_ns, "stall0_ns": stall0_ns,
                                "compute_ns": comp_ns, "chunk_ns": pf.done,
-                               "forcing_ns": forcing_ns, "n_hash": n_hash})
+                               "forcing_ns": forcing_ns})
     barrier.close()
     if me != 0:
         return {"ranks": size, "rank": me}
@@ -282,7 +272,7 @@ def measure(cell, workdir):
             "delay_s": int(os.environ.get("WAIT_PREP_DELAY_S", "0")),
             "base_root": os.environ.get("WAIT_BASE_ROOT", ""),
             "steps": cell.steps, "chunk_kib": cell.chunk_kib, "chunks_per_rank": per,
-            "depth": cell.depth, "compute_ms": cell.compute_ms, "budget_pct": cell.budget_pct,
+            "depth": cell.depth, "hashes": cell.hashes, "budget_pct": cell.budget_pct,
             "placed": placing,
             "granted": granted_pools(workdir),
             "run_ns_max": max(run),
@@ -297,7 +287,5 @@ def measure(cell, workdir):
             "stall_steady_share_max": max((g["stall_ns"] - g["stall0_ns"]) / g["run_ns"]
                                           for g in gathered),
             "compute_ns_median": st.median(g["compute_ns"] for g in gathered),
-            "n_hash_median": st.median(g["n_hash"] for g in gathered),
-            "n_hash_fixed": bool(os.environ.get("WAIT_S6_HASHES")),
             "chunk_read_ns_p50": st.median(chunk_all),
             "chunk_read_ns_sum_max": max(sum(g["chunk_ns"]) for g in gathered)}
