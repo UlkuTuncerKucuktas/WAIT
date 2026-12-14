@@ -134,16 +134,16 @@ def s1_budget():
 
 
 def s3_drops():
-    by = {}
-    for line in open("out/ledgers/drops_s3_32.jsonl"):
-        r = json.loads(line)
-        by.setdefault(r["arm"], []).append(r)
-    names = {"default": "default", "size": "size", "heuristic": "counts", "wait": "wait"}
+    # The grid cell of each rule's placement, the same runs as its time per unit.
+    picked = {r["rule"]: (int(r["waited_pct"]), int(r["decoy_pct"]))
+              for r in csv.DictReader(open("out/results/constructed.csv")) if r["scenario"] == "s3"}
+    cells = load_grid()[("s3", 32)]
     with open("out/results/s3_drops.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["rule", "repeats", "units", "dropped", "consume_ns_p50", "window_ns_p50"])
-        for arm, got in sorted(by.items()):
-            w.writerow([names[arm], len(got), sum(g["units"] for g in got), sum(g["dropped"] for g in got),
+        for rule in ("counts", "default", "size", "wait"):
+            got = cells[picked[rule]]
+            w.writerow([rule, len(got), sum(g["units"] for g in got), sum(g["dropped"] for g in got),
                         st.median(g["consume_ns_p50"] for g in got), st.median(g["budget_ns_p50"] for g in got)])
 
 
