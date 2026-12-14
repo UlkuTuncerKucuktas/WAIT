@@ -1,6 +1,6 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:08:40Z",
+  "answered_utc": "2026-12-14T16:30:23Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "In the main loop `probe.read_staged(path_for(workdir, \"class_a\", i, placing))` is executed inline before `probe.sleep_seconds(compute_s)`, so the single launched process stalls on each file's one read (timed as `gated`/`class_a_stall_ns`) with no other ranks held at any barrier.",
+      "reason": "In the main loop the single process calls probe.read_staged on path_for(...,'class_a',i,...) and only then sleeps for compute_s, so the read stalls the rank's own progress, with each of the 300 files read exactly once.",
       "regime": "blocking"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "Each class_b file is read once inside `_prefetch`, which runs in a separate `multiprocessing.Process` feeding a depth-8 queue while the main loop computes, so the read is overlapped rather than waited on and no collective synchronisation involves other ranks.",
+      "reason": "class_b items are read by the separate multiprocessing.Process running _prefetch, which runs ahead up to PREFETCH_DEPTH=8 via the bounded queue while the main loop does its class_a read and probe.sleep_seconds(compute_s), so each file's single read is overlapped with computation rather than waited on.",
       "regime": "hidden"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.044823,
-  "duration_ms": 9234,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.034703,
+  "duration_ms": 8441,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 2724,
+      "cacheCreationEphemeral1hInputTokens": 1782,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2724,
+      "cacheCreationInputTokens": 1782,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.044823,
+      "costUSD": 0.034703,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 680,
+      "outputTokens": 652,
       "provider": "firstParty",
-      "thinkingTokens": 331,
+      "thinkingTokens": 312,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2724,
+    "cache_creation_input": 1782,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 680,
-    "thinking": 331
+    "output": 652,
+    "thinking": 312
   }
 }

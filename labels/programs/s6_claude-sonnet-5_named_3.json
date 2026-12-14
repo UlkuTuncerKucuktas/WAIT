@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:59:54Z",
+  "answered_utc": "2026-12-14T16:46:09Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "chunk",
-      "reason": "Each rank's chunk reads happen inside the Prefetcher background thread (pf = Prefetcher(mine, ...); pf._run loops calling _read for each of the rank's chunk files) which runs concurrently with the main loop's barrier.wait()/forcing-read/compute(cell.hashes) work, so the rank's own computation proceeds while the read is in flight, and pf.take(i) only synchronizes the rank's own main thread with its own prefetch thread -- no other rank is held up by it -- and each distinct chunk file (indexed by i) is read exactly once via a single _read call before it is consumed by take().",
+      "reason": "Each rank's chunk files (chunk_path keyed by its own rank) are fetched by the Prefetcher's background thread, which runs concurrently with the main loop's barrier.wait()/compute(cell.hashes); pf.take(i) only reads Prefetcher state set by that thread, so the actual os.pread work in _read overlaps with the rank's own computation rather than stalling other ranks, and each chunk file is opened/read exactly once in Prefetcher._run.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "forcing",
-      "reason": "The forcing read (`if me == 0: forcing_ns.append(_read(forcing_path(workdir, t, fw), FORCING_BYTES))`) is sandwiched between two `barrier.wait()` calls, so every rank is held at the second barrier until rank 0 finishes that read before any rank proceeds to compute(), coupling all ranks to this single access; each per-step forcing file (path depends on t) is read exactly once by rank 0 via one `_read` call.",
+      "reason": "The _read(forcing_path(...)) call by rank 0 is sandwiched between two barrier.wait() calls with no overlapping compute, so every rank is held at the second barrier.wait() until rank 0's single read of that step's forcing file completes, coupling all ranks to one blocking access per file with no time-window enforcement.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0730822,
-  "duration_ms": 52364,
-  "git_rev": "2474860",
+  "cost_usd": 0.0457302,
+  "duration_ms": 32972,
+  "git_rev": "233b2f7",
   "launch": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 5481,
+      "cacheCreationEphemeral1hInputTokens": 3063,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 5481,
+      "cacheCreationInputTokens": 3063,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0730822,
+      "costUSD": 0.0457302,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 5093,
+      "outputTokens": 3325,
       "provider": "firstParty",
-      "thinkingTokens": 4541,
+      "thinkingTokens": 2871,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 5481,
+    "cache_creation_input": 3063,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 5093,
-    "thinking": 4541
+    "output": 3325,
+    "thinking": 2871
   }
 }

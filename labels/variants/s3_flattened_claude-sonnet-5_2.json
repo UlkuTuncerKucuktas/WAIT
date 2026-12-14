@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:20:53Z",
+  "answered_utc": "2026-12-14T16:55:29Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "In _consume, the read_staged call is wrapped by `if budget_ns and probe.NS() - started > budget_ns: return staged, True`, so the consumer abandons remaining index reads for that unit once the broadcast time budget is exceeded, and since `barrier.broadcast(...)` and the per-unit `barrier.wait()` are called unconditionally by every rank (producer, consumer, idle), the idle/producer ranks that finish immediately sit at that barrier until the consumer's bounded index read for the unit completes; each (unit,p,i) path is passed to read_staged exactly once inside the single pass over `p`/`i`, so one rank reads one file once.",
+      "reason": "In `_consume`, the read of each index file is wrapped in `if budget_ns and probe.NS() - started > budget_ns: return (staged, True)`, so the consumer's reads must finish inside the time budget broadcast from the producer's write time or the unit is marked 'missed' and the statistics pass is skipped; the trailing `barrier.wait()` after the consumer/producer branch holds every other rank until that bounded read completes, and each of the `per_producer(cell)` files for a given (unit,p) is visited exactly once by the single nested `for p in range(PRODUCERS): for i in range(per_producer(cell))` scan.",
       "regime": "deadline"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report's read_staged calls have no budget check -- they run to completion inside `for _pass in range(STATISTICS_READS): for p: for i:` -- and because the end-of-unit `barrier.wait()` is called unconditionally by all 32 ranks, producers/idle ranks that already reached it must wait for the consumer to finish this whole report before anyone advances to the next unit; the path depends only on (unit,p,i) not on `_pass`, so the same file is read by the same consumer rank STATISTICS_READS=8 times per unit.",
+      "reason": "`_report` runs `for _pass in range(STATISTICS_READS): for p in range(PRODUCERS): for i in range(per_producer(cell)): probe.read_staged(...)` with no time check at all, so the consumer rank simply blocks through all STATISTICS_READS=8 unconditional reads of each file, and the unit-ending `barrier.wait()` makes every producer/idle rank wait at that synchronisation point until the consumer finishes all 8 passes.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.1006322,
-  "duration_ms": 88186,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1094182,
+  "duration_ms": 105325,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3656,
+      "cacheCreationEphemeral1hInputTokens": 2495,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3656,
+      "cacheCreationInputTokens": 2495,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.1006322,
+      "costUSD": 0.1094182,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 8578,
+      "outputTokens": 9921,
       "provider": "firstParty",
-      "thinkingTokens": 7991,
+      "thinkingTokens": 9364,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3656,
+    "cache_creation_input": 2495,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 8578,
-    "thinking": 7991
+    "output": 9921,
+    "thinking": 9364
   }
 }

@@ -1,52 +1,52 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:21:12Z",
+  "answered_utc": "2026-12-14T16:57:24Z",
   "backend": "claude-code",
   "classes": [
     {
       "accesses": 1,
       "couples_all_ranks": true,
       "has_deadline": true,
-      "name": "critical_index",
-      "reason": "_consume() reads each critical_index path exactly once but bails out with `if budget_ns and probe.NS() - started > budget_ns: return staged, True`, enforcing a hard time window derived from the producer's broadcasted produce time, and the trailing `barrier.wait()` in measure()'s per-unit loop forces producers/idle ranks to stall until the consumer's read (success or drop) finishes before the next unit's _emit can run.",
+      "name": "prefetch_cache",
+      "reason": "In _consume the read loop checks 'if budget_ns and probe.NS() - started > budget_ns: return (staged, True)', aborting the read of prefetch_cache files once the producer-derived time budget is exceeded, and since every rank (idle, consumer, other producers) unconditionally calls the same 'budget = barrier.broadcast(...)' and trailing 'barrier.wait()' each unit, they are all held at those synchronisation points until the producer's write and the consumer's bounded read finish, while each unique (unit,producer,i) path is touched by read_staged exactly once per unit.",
       "regime": "deadline"
     },
     {
       "accesses": 8,
       "couples_all_ranks": true,
       "has_deadline": false,
-      "name": "prefetch_cache",
-      "reason": "_report() re-reads each prefetch_cache path PREFETCH_CACHE_READS (8) times in a plain nested loop with no budget check, so the consumer rank stops and waits on each of the 8 reads with no overlap, and the subsequent `barrier.wait()` at the end of measure()'s unit loop holds producer/idle ranks until this unconditional read pass completes.",
+      "name": "critical_index",
+      "reason": "_report has no time check at all -- it just runs 'for _pass in range(CRITICAL_INDEX_READS): ... probe.read_staged(...)' straight through for each of the CRITICAL_INDEX_READS=8 passes once invoked (gated only by the prior 'if not missed', not by its own deadline), and because every rank reconvenes at the same per-unit 'barrier.wait()', all other ranks sit idle at that barrier until the consumer's 8 synchronous read passes over each file complete, giving 8 reads per file per rank.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0615562,
-  "duration_ms": 48904,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.15559420000000002,
+  "duration_ms": 150868,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3697,
+      "cacheCreationEphemeral1hInputTokens": 2544,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3697,
+      "cacheCreationInputTokens": 2544,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0615562,
+      "costUSD": 0.15559420000000002,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 4654,
+      "outputTokens": 14519,
       "provider": "firstParty",
-      "thinkingTokens": 4188,
+      "thinkingTokens": 13946,
       "webSearchRequests": 0
     }
   },
   "names_sent": [
-    "critical_index",
-    "prefetch_cache"
+    "prefetch_cache",
+    "critical_index"
   ],
   "num_turns": 2,
   "response_model": "claude-sonnet-5",
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3697,
+    "cache_creation_input": 2544,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 4654,
-    "thinking": 4188
+    "output": 14519,
+    "thinking": 13946
   }
 }

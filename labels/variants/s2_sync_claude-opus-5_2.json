@@ -1,46 +1,46 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:18:01Z",
+  "answered_utc": "2026-12-14T16:38:59Z",
   "backend": "claude-code",
   "classes": [
     {
-      "accesses": 5,
+      "accesses": 1,
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "The `_prefetch` worker is never spawned (no `multiprocessing.Process`, no `queue.get()`), so `probe.read_staged(path_for(workdir, 'tiles', i, placing))` runs inline in the measure loop and its duration is accumulated as `waits`/`tiles_stall_ns`, blocking only the single launched process, with each file read once per pass over `repeats = 5` passes.",
+      "reason": "The intended overlap never happens \u2014 `_prefetch` is never called and the `multiprocessing.Queue(maxsize=PREFETCH_DEPTH)` return value is discarded with no process started \u2014 so `probe.read_staged(path_for(workdir, 'tiles', i, placing), ITEM_BYTES)` runs inline in the serial loop and the single launched process waits for it before reaching `probe.sleep_seconds(compute_s)`, reading each tile file once.",
       "regime": "blocking"
     },
     {
-      "accesses": 5,
+      "accesses": 1,
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "Each mask read is timed into `gated` and must return before `probe.sleep_seconds(compute_s)` executes, so the one rank stalls on it with no barrier or deadline logic, once per index per pass across `repeats = 5` passes.",
+      "reason": "`probe.read_staged(path_for(workdir, 'masks', i, placing), ITEM_BYTES)` sits in the same loop body between the tiles read and `probe.sleep_seconds(compute_s)`, so the lone process stalls on its `pread` drain loop; with one process and no barrier or collective no other rank is held, and each mask file is read exactly once per iteration.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.09857749999999998,
-  "duration_ms": 26466,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.042398,
+  "duration_ms": 12288,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 4454,
+      "cacheCreationEphemeral1hInputTokens": 1754,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 4454,
-      "cacheReadInputTokens": 4985,
+      "cacheCreationInputTokens": 1754,
+      "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.09857749999999998,
-      "inputTokens": 4,
+      "costUSD": 0.042398,
+      "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 2061,
+      "outputTokens": 971,
       "provider": "firstParty",
-      "thinkingTokens": 714,
+      "thinkingTokens": 143,
       "webSearchRequests": 0
     }
   },
@@ -48,16 +48,16 @@
     "tiles",
     "masks"
   ],
-  "num_turns": 3,
+  "num_turns": 2,
   "response_model": "claude-opus-5",
   "source": "agent/variants/s2/sync.py",
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 4454,
-    "cache_read_input": 4985,
-    "input": 4,
-    "output": 2061,
-    "thinking": 714
+    "cache_creation_input": 1754,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 971,
+    "thinking": 143
   }
 }

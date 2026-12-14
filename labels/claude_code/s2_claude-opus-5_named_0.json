@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:08:28Z",
+  "answered_utc": "2026-12-14T16:30:07Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "Tiles are read by the separate `_prefetch` multiprocessing.Process feeding a Queue(maxsize=PREFETCH_DEPTH), so each read_staged overlaps the consumer's probe.sleep_seconds(compute_s) instead of stalling it, one read per tile file per index, in a single-process job with no timeout on queue.get().",
+      "reason": "`_prefetch` runs in a separate `multiprocessing.Process` reading each tile and pushing to a depth-8 queue while the main loop does `probe.sleep_seconds(compute_s)`, so each tile file's single `read_staged` is overlapped with compute rather than waited on.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "The loop body calls probe.read_staged(path_for(workdir, 'masks', i, placing)) inline and times it into `gated`, so the rank cannot proceed to the compute sleep until it returns; the job runs one process so only that rank waits, and masks_stall_ns is merely reported, not bounded.",
+      "reason": "In the main loop each iteration does `probe.read_staged(path_for(workdir,'masks',i,...))` inline before `probe.sleep_seconds(compute_s)`, so the single read of each mask file stalls that one process (the job is launched with one process, and the prefetcher continues its own work meanwhile).",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.055112999999999995,
-  "duration_ms": 14222,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.031898,
+  "duration_ms": 7123,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 2718,
+      "cacheCreationEphemeral1hInputTokens": 1779,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2718,
+      "cacheCreationInputTokens": 1779,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.055112999999999995,
+      "costUSD": 0.031898,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1094,
+      "outputTokens": 541,
       "provider": "firstParty",
-      "thinkingTokens": 168,
+      "thinkingTokens": 184,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2718,
+    "cache_creation_input": 1779,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 1094,
-    "thinking": 168
+    "output": 541,
+    "thinking": 184
   }
 }

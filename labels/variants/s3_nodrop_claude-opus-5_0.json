@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:21:22Z",
+  "answered_utc": "2026-12-14T16:55:34Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "index",
-      "reason": "The consumer's `_consume` loop opens and reads each index file inline between `barrier.broadcast` and the trailing `barrier.wait()`, so every other rank is parked at that barrier until the read returns, and each unique `u%d_p%d_%d` index file is read exactly once per unit.",
+      "reason": "`_consume` issues a synchronous `read_staged` per index file with no overlapping compute, and it runs between `barrier.broadcast(...)` and the trailing `barrier.wait()`, so every other rank is parked at a synchronisation point for the duration; each file is read exactly once per unit and the `budget_ns` passed in is never checked (`missed` is hard-coded `False`), so there is no window to miss.",
       "regime": "blocking"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "`_report` re-reads each statistics file once per pass for `_pass in range(STATISTICS_READS)` (8 reads of the same path) while the remaining 31 ranks are blocked at the end-of-unit `barrier.wait()`, and the broadcast `budget_ns` is never checked (`_consume` always returns `missed=False`), so no work is lost on overrun.",
+      "reason": "`_report` performs `for _pass in range(STATISTICS_READS)` = 8 blocking `read_staged` calls on each statistics file while all other ranks are held in the per-unit `barrier.wait()`, and no timing value is ever compared against the reads, so it is blocking and globally coupling but has no deadline.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.08040800000000001,
-  "duration_ms": 23247,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.071233,
+  "duration_ms": 23891,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 3535,
+      "cacheCreationEphemeral1hInputTokens": 2360,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3535,
+      "cacheCreationInputTokens": 2360,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.08040800000000001,
+      "costUSD": 0.071233,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1779,
+      "outputTokens": 1882,
       "provider": "firstParty",
-      "thinkingTokens": 884,
+      "thinkingTokens": 971,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3535,
+    "cache_creation_input": 2360,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 1779,
-    "thinking": 884
+    "output": 1882,
+    "thinking": 971
   }
 }

@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:16:57Z",
+  "answered_utc": "2026-12-14T16:38:14Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "tiles are read by a separate multiprocessing.Process (_prefetch) that fills a depth-8 queue ahead of consumption while the sole rank's main loop is busy with queue.get()/masks-read/sleep(compute_s), so the tile read for each of the 'items' files is overlapped with compute and only that worker is involved, not a synchronizing wait for every rank (there is only one job rank, and read_staged is called exactly once per tile index).",
+      "reason": "Each tile's read_staged happens inside the _prefetch child process which runs concurrently with the main loop's probe.sleep_seconds(compute_s), so the tile read for item i+k is overlapped with compute on earlier items rather than blocking anyone; also the job runs as a single process so there are no other ranks to couple, and each tile index i is only read once in the `for i in range(items)` loop.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "In measure(), the single rank calls probe.read_staged(path_for(...,'masks',i,...)) synchronously inside the for-loop and records 'gated' timing before sleeping for compute_s, i.e. it stops and waits for each mask read to finish before doing anything else, and since the job runs as one process this wait doesn't involve any other rank; read_staged is invoked exactly once per mask index.",
+      "reason": "In measure(), after queue.get() the loop calls probe.read_staged for the mask synchronously and only then calls probe.sleep_seconds(compute_s), so the sole rank stops and waits for each mask read before it can 'compute'; the job has only one process so no other ranks are involved, and each mask index i is read exactly once per the `for i in range(cell.items)` loop.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0320122,
-  "duration_ms": 21968,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.030730200000000003,
+  "duration_ms": 23579,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2786,
+      "cacheCreationEphemeral1hInputTokens": 1848,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2786,
+      "cacheCreationInputTokens": 1848,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0320122,
+      "costUSD": 0.030730200000000003,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 2064,
+      "outputTokens": 2311,
       "provider": "firstParty",
-      "thinkingTokens": 1595,
+      "thinkingTokens": 1868,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2786,
+    "cache_creation_input": 1848,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 2064,
-    "thinking": 1595
+    "output": 2311,
+    "thinking": 1868
   }
 }

@@ -1,6 +1,6 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:10:09Z",
+  "answered_utc": "2026-12-14T16:49:17Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "`_report` re-reads every class_b file with `probe.read_staged` under no budget check, and it runs after `barrier.broadcast` with all 32 ranks held at the loop-end `barrier.wait()` until the consumer finishes, so the whole job stalls on these 8 (`CLASS_B_READS`) blocking passes over each file.",
+      "reason": "_report loops `for _pass in range(CLASS_B_READS)` re-reading each class_b file 8 times with no budget_ns check, and the other 31 ranks are held at the end-of-unit `barrier.wait()` while the lone consumer does it.",
       "regime": "blocking"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "`_consume` reads each class_a file exactly once per unit while checking `probe.NS() - started > budget_ns` and bailing out with `missed=True` (dropping the unit's work), a time window derived from the broadcast producer time, and the other ranks sit at `barrier.wait()` for the duration.",
+      "reason": "_consume reads each class_a file once per unit under the broadcast `budget` and abandons the stage with `missed=True` when `probe.NS() - started > budget_ns`, while all other ranks sit at the trailing `barrier.wait()`.",
       "regime": "deadline"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.066718,
-  "duration_ms": 15158,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.070073,
+  "duration_ms": 22006,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 3601,
+      "cacheCreationEphemeral1hInputTokens": 2439,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3601,
+      "cacheCreationInputTokens": 2439,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.066718,
+      "costUSD": 0.070073,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1205,
+      "outputTokens": 1804,
       "provider": "firstParty",
-      "thinkingTokens": 834,
+      "thinkingTokens": 978,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3601,
+    "cache_creation_input": 2439,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 1205,
-    "thinking": 834
+    "output": 1804,
+    "thinking": 978
   }
 }

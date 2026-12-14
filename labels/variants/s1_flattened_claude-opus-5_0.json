@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:13:08Z",
+  "answered_utc": "2026-12-14T16:34:50Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "manifest",
-      "reason": "The path `manifest(workdir, r, placing)` depends only on the round index, so all 32 ranks read the one same file per round and are pinned at the following `barrier.wait()` until its `_read_staged` open/fstat/pread finishes (hence `barrier_release_ns` and `core_ns = release * size`), and each rank touches a given round's manifest exactly once.",
+      "reason": "The `_read_staged(manifest(...))` call sits between two `barrier.wait()` calls, so every rank is pinned at the synchronisation point until that round's shared `m%d` file is read, and since each round uses a distinct manifest path a given file is read exactly once by a rank.",
       "regime": "blocking"
     },
     {
@@ -16,7 +16,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "sidecar",
-      "reason": "`_read(sidecar(workdir, me, i, placing), ...)` is a synchronous pread on the rank's own `r%d` path issued after the barrier is released, so only the issuing rank waits while others do their own reads, and the rank-and-index-only path is re-read once in each of the 200 rounds.",
+      "reason": "Each rank synchronously `_read`s its own `sidecars/r%d/s%d` files after the last `barrier.wait()` with no barrier until the next round's start, so only the reading rank stalls, and the same `s%d` file is re-read once in each of the 200 rounds.",
       "regime": "blocking"
     },
     {
@@ -24,31 +24,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "shard",
-      "reason": "`_read(shard(workdir, me, i), SHARD_BYTES)` is a blocking per-rank read outside any barrier bracket, with no round index in the path, so each rank blocks only itself and reads each of its own shards once per round for 200 rounds.",
+      "reason": "The `_read(shard(workdir, me, i), SHARD_BYTES)` loop is a blocking pread on rank-private `shards/r%d` paths outside any barrier-delimited section, and each of the rank's shards is read once per round over `cell.rounds == 200` rounds.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.07616800000000001,
-  "duration_ms": 18010,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.049983,
+  "duration_ms": 11621,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 4046,
+      "cacheCreationEphemeral1hInputTokens": 2660,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 4046,
+      "cacheCreationInputTokens": 2660,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.07616800000000001,
+      "costUSD": 0.049983,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1405,
+      "outputTokens": 912,
       "provider": "firstParty",
-      "thinkingTokens": 480,
+      "thinkingTokens": 423,
       "webSearchRequests": 0
     }
   },
@@ -63,10 +63,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 4046,
+    "cache_creation_input": 2660,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 1405,
-    "thinking": 480
+    "output": 912,
+    "thinking": 423
   }
 }

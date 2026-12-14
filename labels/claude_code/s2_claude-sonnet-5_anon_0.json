@@ -1,6 +1,6 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:09:44Z",
+  "answered_utc": "2026-12-14T16:30:55Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "class_b is read inside the separate worker process spawned by multiprocessing.Process(target=_prefetch,...), which runs probe.read_staged concurrently while the main rank is busy with class_a reads and probe.sleep_seconds(compute_s), so the read itself overlaps with the main rank's compute/I-O rather than stopping it; the job runs as a single process (no MPI ranks), so the prefetch worker is an internal helper, not another rank, and queue.get() only ever gates that same lone rank; no time-window/deadline logic exists; each file index i is staged exactly once in the single 'for i in range(items)' loop in _prefetch.",
+      "reason": "class_b files are read by a background multiprocessing.Process (_prefetch) into a bounded queue (maxsize=PREFETCH_DEPTH=8) that runs concurrently with the main loop's probe.sleep_seconds(compute_s) and class_a work, so the read is overlapped with computation rather than stalling the rank; the job runs as a single process so there are no other ranks to couple, each file path is read once via a single read_staged call, and nothing in the code enforces a time budget on these reads.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "probe.read_staged(path_for(workdir,'class_a',i,placing), ITEM_BYTES) is called synchronously in the main loop of measure(), and its elapsed time is captured directly as 'gated' before probe.sleep_seconds(compute_s) runs, meaning the (single) rank must wait for it to finish before proceeding; since the job is launched with one process there are no other ranks to couple at a barrier -- it's the lone rank blocking on its own call; there is no deadline/time-window check anywhere; the loop 'for i in range(cell.items): staged.append(probe.read_staged(...))' reads each distinct file exactly once.",
+      "reason": "In measure(), the main loop calls queue.get() then directly calls probe.read_staged(...,'class_a'...) before the compute sleep, so the rank stalls on each class_a read before it can proceed to compute_s; the job is launched with a single process so there is no other rank being held at a barrier, each file is read exactly once per loop iteration via one read_staged call, and no deadline/time-window logic wraps the read.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.06012819999999999,
-  "duration_ms": 49813,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.034384200000000004,
+  "duration_ms": 27430,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2790,
+      "cacheCreationEphemeral1hInputTokens": 1849,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2790,
+      "cacheCreationInputTokens": 1849,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.06012819999999999,
+      "costUSD": 0.034384200000000004,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 4874,
+      "outputTokens": 2676,
       "provider": "firstParty",
-      "thinkingTokens": 4258,
+      "thinkingTokens": 2185,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2790,
+    "cache_creation_input": 1849,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 4874,
-    "thinking": 4258
+    "output": 2676,
+    "thinking": 2185
   }
 }

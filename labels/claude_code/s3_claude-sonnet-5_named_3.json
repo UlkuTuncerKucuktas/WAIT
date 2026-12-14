@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:11:36Z",
+  "answered_utc": "2026-12-14T16:51:19Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "In _consume the consumer aborts and drops any remaining index files once 'probe.NS() - started > budget_ns' (the budget broadcast from the producer's own write time), so an index file not read inside that window is lost rather than delayed; every other rank is held at the preceding 'barrier.broadcast(...)' and the trailing 'barrier.wait()' each unit until that read (or its timeout) finishes, and each specific (unit,p,i) index path is only touched once inside the nested p,i loops of _consume.",
+      "reason": "In _consume the loop checks `if budget_ns and probe.NS() - started > budget_ns: return (staged, True)`, so each unit's index reads must finish inside the budget handed down by `barrier.broadcast(...)` or the remaining reads for that unit are abandoned (missed=True) and never retried; meanwhile every producer/idle rank has already called `barrier.broadcast` and goes straight to `barrier.wait()`, so they sit blocked at that barrier for the whole time the consumer is doing `_consume`, and each distinct unit/producer/index file is read exactly once in that inner loop.",
       "regime": "deadline"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report's reads use plain synchronous os.pread calls with no NS()-based budget check, so they simply run to completion while all other ranks (producers/idle) sit at the shared 'barrier.wait()' at the end of the unit loop until the consumer's _report finishes; its 'for _pass in range(STATISTICS_READS)' loop (STATISTICS_READS=8) re-reads the exact same path_for(...) file 8 times per unit for the same consumer rank.",
+      "reason": "`_report` loops `for _pass in range(STATISTICS_READS): ... probe.read_staged(path_for(...))` unconditionally once it is entered (gated only on the index deadline having been met, with `if not missed:`), with no timing check of its own, so the consumer rank simply blocks on each `os.pread` in turn, while the other ranks are already parked in `barrier.wait()` after their own `barrier.broadcast` call, holding all of them until the consumer's 8 passes over the same file finish.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.09571219999999998,
-  "duration_ms": 84444,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1267842,
+  "duration_ms": 121484,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3656,
+      "cacheCreationEphemeral1hInputTokens": 2494,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3656,
+      "cacheCreationInputTokens": 2494,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.09571219999999998,
+      "costUSD": 0.1267842,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 8086,
+      "outputTokens": 11658,
       "provider": "firstParty",
-      "thinkingTokens": 7607,
+      "thinkingTokens": 11102,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3656,
+    "cache_creation_input": 2494,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 8086,
-    "thinking": 7607
+    "output": 11658,
+    "thinking": 11102
   }
 }

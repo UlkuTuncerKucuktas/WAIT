@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:17:34Z",
+  "answered_utc": "2026-12-14T16:38:48Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "critical_index",
-      "reason": "Each critical_index file is read once via probe.read_staged inside the separate _prefetch worker process, which runs ahead (buffered by the maxsize=PREFETCH_DEPTH queue) while the single main rank is busy with its own read_staged call and sleep_seconds(compute_s), so the read is overlapped with that compute/I-O rather than the rank waiting on it directly; with only one process launched there are no other ranks to couple, and nothing in the loop enforces a time budget.",
+      "reason": "The _prefetch() function runs in a separate multiprocessing.Process and reads each critical_index file via probe.read_staged() ahead of need, feeding a bounded queue while the main loop is busy with compute_s sleep, so the read is overlapped with computation rather than blocking the main rank directly.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "prefetch_cache",
-      "reason": "In measure(), the main rank calls staged.append(probe.read_staged(path_for(...,'prefetch_cache', i, ...))) synchronously inside the per-item for-loop and only proceeds to sleep_seconds(compute_s) after it returns (timed as 'gated'), so the rank stops and waits for each read; it's the only process in the job (so no other ranks are coupled) and there is no deadline check, with exactly one such read performed per file index i.",
+      "reason": "In measure(), the main loop calls queue.get() then immediately calls probe.read_staged() on the prefetch_cache file in the foreground before it can proceed to probe.sleep_seconds(compute_s), so the rank stalls on this read; since the job runs as a single process there are no other ranks held at a barrier, and each item's distinct i%d path is read exactly once per the 'for i in range(cell.items)' loop.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.040880200000000005,
-  "duration_ms": 30415,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0329022,
+  "duration_ms": 27078,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2818,
+      "cacheCreationEphemeral1hInputTokens": 1866,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2818,
+      "cacheCreationInputTokens": 1866,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.040880200000000005,
+      "costUSD": 0.0329022,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 2938,
+      "outputTokens": 2521,
       "provider": "firstParty",
-      "thinkingTokens": 2465,
+      "thinkingTokens": 2089,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2818,
+    "cache_creation_input": 1866,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 2938,
-    "thinking": 2465
+    "output": 2521,
+    "thinking": 2089
   }
 }

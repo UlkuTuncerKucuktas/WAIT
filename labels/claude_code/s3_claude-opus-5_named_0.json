@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:09:53Z",
+  "answered_utc": "2026-12-14T16:49:18Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "`_consume` reads each index file once per unit while checking `probe.NS() - started > budget_ns` against the broadcast producer time and returning early with `missed=True` (counted into `dropped`/`drop_rate`), and every other rank is parked at the unit's trailing `barrier.wait()` while that read window runs.",
+      "reason": "`_consume` reads each index file once with `probe.read_staged` inside the `budget_ns` window broadcast from the producer's emit time and bails out with `return (staged, True)` once `probe.NS() - started > budget_ns`, while every other rank is held at the loop's trailing `barrier.wait()`.",
       "regime": "deadline"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "`_report` has no `budget_ns` test and simply loops `for _pass in range(STATISTICS_READS)` re-reading the same path 8 times, with all other ranks stalled at `barrier.wait()` until the consumer returns from it.",
+      "reason": "`_report` has no budget check and re-reads each statistics file once per pass of `for _pass in range(STATISTICS_READS)` (8 passes over the same `p`/`i` paths), with all other ranks stalled at the end-of-unit `barrier.wait()` until the consumer finishes.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.07624800000000001,
-  "duration_ms": 20166,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.09364449999999999,
+  "duration_ms": 23831,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 3589,
+      "cacheCreationEphemeral1hInputTokens": 4139,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3589,
-      "cacheReadInputTokens": 1146,
+      "cacheCreationInputTokens": 4139,
+      "cacheReadInputTokens": 4719,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.07624800000000001,
-      "inputTokens": 2,
+      "costUSD": 0.09364449999999999,
+      "inputTokens": 4,
       "maxOutputTokens": 64000,
-      "outputTokens": 1591,
+      "outputTokens": 1995,
       "provider": "firstParty",
-      "thinkingTokens": 810,
+      "thinkingTokens": 789,
       "webSearchRequests": 0
     }
   },
@@ -48,16 +48,16 @@
     "index",
     "statistics"
   ],
-  "num_turns": 2,
+  "num_turns": 3,
   "response_model": "claude-opus-5",
   "source": "wait/experiments/s3_deadline.py",
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3589,
-    "cache_read_input": 1146,
-    "input": 2,
-    "output": 1591,
-    "thinking": 810
+    "cache_creation_input": 4139,
+    "cache_read_input": 4719,
+    "input": 4,
+    "output": 1995,
+    "thinking": 789
   }
 }

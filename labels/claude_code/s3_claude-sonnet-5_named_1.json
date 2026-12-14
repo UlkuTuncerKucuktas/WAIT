@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:11:39Z",
+  "answered_utc": "2026-12-14T16:51:39Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": true,
       "name": "index",
-      "reason": "In `_consume` each index file for a unit is read exactly once via `read_staged` inside the single pass over producers/indices, but the loop aborts early with `return staged, True` once `probe.NS() - started > budget_ns` (the budget broadcast from the producer's timing), so the remaining reads for that unit are dropped/lost if the window is missed -- only the consumer rank performs and waits on this read while producers are off doing their own `_emit` writes.",
+      "reason": "In _consume the per-file read_staged() call for each unit's index file is guarded by 'if budget_ns and probe.NS() - started > budget_ns: return (staged, True)', so the consumer's read of that unit's index files must finish inside the broadcast producer-timing budget or the round is marked missed and the dependent _report work is skipped entirely; the producer writes each index path once per unit in _emit and the consumer reads that same path exactly once in _consume, and since the producer (role=='producer') and consumer (role=='consumer') are different ranks that otherwise proceed on their own ('idle'/producer ranks just fall through to barrier.wait() rather than waiting on the specific read), each access only blocks the rank making it.",
       "regime": "deadline"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "`_report` runs `for _pass in range(STATISTICS_READS)` and re-reads the *same* file path (`path_for(..., \"statistics\", ...)`) on every one of the 8 passes with plain `read_staged` calls and no budget check, so the consumer rank simply blocks through all 8 reads of each file in series while producers independently continue their own writes for the next unit.",
+      "reason": "_report does 'for _pass in range(STATISTICS_READS): for p in range(PRODUCERS): for i in ...: probe.read_staged(path_for(...))' with no timing check at all, so the consumer rank simply issues and waits on each read_staged() call in turn (classic blocking I/O) and re-reads the very same per-unit statistics file 8 times (once per pass) with no deadline logic; because the producer writes these files in _emit and only the distinct consumer rank later reads them in _report, per the writer/reader rule neither rank waits on the other's access, so only the accessing rank is blocked each time.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.10072019999999998,
-  "duration_ms": 90694,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1444782,
+  "duration_ms": 143168,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3658,
+      "cacheCreationEphemeral1hInputTokens": 2495,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3658,
+      "cacheCreationInputTokens": 2495,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.10072019999999998,
+      "costUSD": 0.1444782,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 8586,
+      "outputTokens": 13427,
       "provider": "firstParty",
-      "thinkingTokens": 8125,
+      "thinkingTokens": 12801,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3658,
+    "cache_creation_input": 2495,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 8586,
-    "thinking": 8125
+    "output": 13427,
+    "thinking": 12801
   }
 }

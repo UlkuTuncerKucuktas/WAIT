@@ -1,46 +1,46 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:19:49Z",
+  "answered_utc": "2026-12-14T16:54:07Z",
   "backend": "claude-code",
   "classes": [
     {
       "accesses": 1,
-      "couples_all_ranks": true,
+      "couples_all_ranks": false,
       "has_deadline": true,
       "name": "index",
-      "reason": "In _consume the consumer checks `if budget_ns and probe.NS() - started > budget_ns: return staged, True`, so each index file must be read before the producer-broadcast budget expires or the unit's data is marked missed/dropped; the shared `barrier.wait()` at the end of each unit's loop keeps the 16 producers and idle ranks parked while the single consumer rank performs this read, coupling all ranks to it; the `for p in range(PRODUCERS): for i in range(per_producer(cell))` loop in _consume touches each per-unit/per-producer index file exactly once, so a given file is accessed once per rank.",
+      "reason": "A producer writes each 'index' file once in _emit via probe.write_paths/lustre.flush_paths, and the consumer rank later reads each one exactly once in _consume, which explicitly checks `if budget_ns and probe.NS() - started > budget_ns: return (staged, True)` and aborts (skipping _report) if the read of the batch isn't finished inside the broadcasted time budget, so the access must land inside a deadline; since the writer (producer rank) and reader (consumer rank) are different ranks, each access only blocks the rank performing it, not the whole job.",
       "regime": "deadline"
     },
     {
       "accesses": 8,
-      "couples_all_ranks": true,
+      "couples_all_ranks": false,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report simply calls `read_staged` for every file with no time-budget check at all, so it's a plain synchronous read the consumer waits on rather than a timed or overlapped one, giving blocking/has_deadline=False; it runs before the same trailing `barrier.wait()` used for index, so the other ranks are held at that barrier while the consumer executes _report, coupling all ranks; the outer `for _pass in range(STATISTICS_READS)` loop re-reads each identical statistics path 8 times per unit for the consumer rank, so accesses=8.",
+      "reason": "Each 'statistics' file is written once per unit by its producer in _emit, and then the consumer rank rereads every one of them synchronously 8 times via `for _pass in range(STATISTICS_READS): ... probe.read_staged(path_for(..., 'statistics', ...))` with no time-budget check in _report, so it is plain blocking I/O without a deadline, and since producer and consumer are distinct ranks each access blocks only the rank making it.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.11713820000000001,
-  "duration_ms": 107536,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1265062,
+  "duration_ms": 125213,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3650,
+      "cacheCreationEphemeral1hInputTokens": 2492,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3650,
+      "cacheCreationInputTokens": 2492,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.11713820000000001,
+      "costUSD": 0.1265062,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 10231,
+      "outputTokens": 11631,
       "provider": "firstParty",
-      "thinkingTokens": 9655,
+      "thinkingTokens": 11138,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3650,
+    "cache_creation_input": 2492,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 10231,
-    "thinking": 9655
+    "output": 11631,
+    "thinking": 11138
   }
 }

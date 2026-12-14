@@ -1,54 +1,54 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:08:26Z",
+  "answered_utc": "2026-12-14T16:30:05Z",
   "backend": "claude-code",
   "classes": [
     {
-      "accesses": 1,
+      "accesses": 200,
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "manifest",
-      "reason": "In measure(), each round does barrier.wait() then a synchronous os.pread via _read_staged() on class_a(workdir, r, placing), followed immediately by another barrier.wait(); that second barrier forces every one of the 32 ranks to sit idle until the slowest rank's read of that round's class_a file finishes, and since the path encodes round index r, a given rank touches any one class_a file exactly once (ROUNDS distinct files, no deadline logic anywhere).",
+      "reason": "The read of class_a (a single shared, rank-independent path for a given round) is sandwiched between barrier.wait() calls on both sides inside the `for r in range(cell.rounds)` loop, so the second barrier cannot release any rank until every rank's read of that round's class_a file has finished, coupling all ranks to each individual access; this happens once per round for ROUNDS=200 rounds with a synchronous os.pread (no overlap), so it is blocking with 200 accesses per rank and no deadline logic present.",
       "regime": "blocking"
     },
     {
-      "accesses": 200,
+      "accesses": 2000,
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "sidecar",
-      "reason": "The loop `for i in range(class_cs_per_rank(cell)): _read(class_c(workdir, me, i, placing), CLASS_C_BYTES)` sits after the second barrier.wait() with no barrier wrapping it, so each rank's os.pread only blocks that rank itself while the others run their own class_c/class_b loops (own work, not waiting at a sync point); because the path only depends on rank and index i (not round), the same per_rank files are reopened every one of the cell.rounds=200 iterations, giving 200 accesses per file per rank, and no deadline is enforced.",
+      "reason": "After the round's second barrier.wait(), each rank loops `for i in range(class_cs_per_rank(cell)): _read(class_c(...))` with no intervening barrier, so other ranks are off doing their own class_c/class_b reads rather than waiting on this one's completion (only the next round's barrier eventually re-syncs), giving a per-rank-only block for each synchronous os.pread; with class_cs_per_rank defaulting to 10 and ROUNDS=200, that's 10*200=2000 reads per rank, with no time-window/deadline check anywhere.",
       "regime": "blocking"
     },
     {
-      "accesses": 200,
+      "accesses": 400,
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "shard",
-      "reason": "The loop `for i in range(cell.class_bs_per_rank): _read(class_b(workdir, me, i), CLASS_B_BYTES)` also runs every round with no surrounding barrier, so it only blocks the rank performing the os.pread while other ranks continue their own reads until the top-of-round barrier.wait(); since class_b(workdir, rank, i) doesn't depend on the round, the same class_bs_per_rank files are reread on all 200 rounds (accesses=200 per file per rank), and there is no time-window/deadline check in the code.",
+      "reason": "The `for i in range(cell.class_bs_per_rank): _read(class_b(...))` loop runs immediately after the class_c loop with no barrier until the start of the next round, so each read only blocks the issuing rank while others continue their own class_c/class_b work; with class_bs_per_rank=2 and ROUNDS=200 this yields 2*200=400 synchronous reads per rank, and there is no deadline construct guarding these calls.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.08322020000000001,
-  "duration_ms": 62735,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0598962,
+  "duration_ms": 46000,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 4133,
+      "cacheCreationEphemeral1hInputTokens": 2882,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 4133,
+      "cacheCreationInputTokens": 2882,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.08322020000000001,
+      "costUSD": 0.0598962,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 6646,
+      "outputTokens": 4814,
       "provider": "firstParty",
-      "thinkingTokens": 5853,
+      "thinkingTokens": 4051,
       "webSearchRequests": 0
     }
   },
@@ -63,10 +63,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 4133,
+    "cache_creation_input": 2882,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 6646,
-    "thinking": 5853
+    "output": 4814,
+    "thinking": 4051
   }
 }

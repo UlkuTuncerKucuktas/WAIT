@@ -1,46 +1,46 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:12:25Z",
+  "answered_utc": "2026-12-14T16:50:46Z",
   "backend": "claude-code",
   "classes": [
     {
       "accesses": 1,
-      "couples_all_ranks": false,
+      "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "The consumer's read of each class_a file in _consume is bounded by budget_ns (derived from the producer's elapsed write time and shared via barrier.broadcast); the check 'if budget_ns and probe.NS() - started > budget_ns: return staged, True' aborts the scan and marks the unit dropped, i.e. work lost if the window is missed, and since path_for encodes unit/producer/index uniquely, a given file is read_staged exactly once by the consumer, while the producer that wrote it is a different rank (_emit) so neither rank's access blocks the other (per the writer/reader rule, only the accessing rank waits).",
+      "reason": "In _consume the read of each class_a path is checked against `budget_ns` and aborted (`missed=True`) if `probe.NS() - started > budget_ns`, and because the write happens before `barrier.broadcast(...)` and the read happens before the trailing `barrier.wait()`, every other rank is held at one of those collective points until the producer's write and the consumer's timed read complete, each path being read exactly once per unit.",
       "regime": "deadline"
     },
     {
       "accesses": 8,
-      "couples_all_ranks": false,
+      "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report reads every class_b file unconditionally (only gated on 'if not missed', with no time-based check), looping 'for _pass in range(CLASS_B_READS)' around the full producer/index loop, so a given class_b file is read_staged by the consumer exactly CLASS_B_READS=8 times while the consumer simply waits for each read (no overlap, no deadline); since the producer wrote the file earlier in _emit on a different rank, that writer isn't waiting on the consumer's later reads nor vice versa, so only the accessing rank blocks.",
+      "reason": "_report loops `for _pass in range(CLASS_B_READS)` doing a plain synchronous `probe.read_staged` of the same class_b path with no time check, and since this happens before the shared `barrier.wait()` at the end of the unit, the other 31 ranks sit idle at that barrier until the consumer finishes all CLASS_B_READS=8 passes over each file.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.1224482,
-  "duration_ms": 113682,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.08388019999999999,
+  "duration_ms": 77452,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3670,
+      "cacheCreationEphemeral1hInputTokens": 2508,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3670,
+      "cacheCreationInputTokens": 2508,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.1224482,
+      "costUSD": 0.08388019999999999,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 10754,
+      "outputTokens": 7362,
       "provider": "firstParty",
-      "thinkingTokens": 10175,
+      "thinkingTokens": 6910,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3670,
+    "cache_creation_input": 2508,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 10754,
-    "thinking": 10175
+    "output": 7362,
+    "thinking": 6910
   }
 }

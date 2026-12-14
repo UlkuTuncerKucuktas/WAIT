@@ -1,14 +1,14 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:14:11Z",
+  "answered_utc": "2026-12-14T16:35:55Z",
   "backend": "claude-code",
   "classes": [
     {
-      "accesses": 1,
-      "couples_all_ranks": true,
+      "accesses": 200,
+      "couples_all_ranks": false,
       "has_deadline": false,
-      "name": "prefetch_cache",
-      "reason": "Each round is bracketed by `barrier.wait()` before and after `_read_staged(prefetch_cache(workdir, r, placing), ...)`, so all 32 ranks are held at the barrier while that single shared `m%d` file is opened, fstat'd and read, and since the path is keyed on the round index each file is read exactly once by a rank.",
+      "name": "shard",
+      "reason": "Each rank synchronously `_read(shard(workdir, me, i), SHARD_BYTES)` on its own rank-private shard after the round's barriers, so the rank stalls on the open/pread while other ranks read their own shards, and the loop over `cell.rounds` re-reads each of its 2 shards once per round (200 reads per file).",
       "regime": "blocking"
     },
     {
@@ -16,39 +16,39 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "sidecar",
-      "reason": "`_read(sidecar(workdir, me, i, placing), SIDECAR_BYTES)` is a synchronous open/fstat/pread the rank must finish before continuing, but it runs after the second `barrier.wait()` on a path keyed by `me`, so peers are reading their own sidecars meanwhile; index `i` repeats every round, giving 200 reads of one file by one rank.",
+      "reason": "`_read(sidecar(workdir, me, i, placing), SIDECAR_BYTES)` is a blocking pread on a path keyed by `me` in the post-barrier section of each of the 200 rounds, so only the reading rank waits and each of its sidecar files is read once per round.",
       "regime": "blocking"
     },
     {
-      "accesses": 200,
-      "couples_all_ranks": false,
+      "accesses": 1,
+      "couples_all_ranks": true,
       "has_deadline": false,
-      "name": "shard",
-      "reason": "`_read(shard(workdir, me, i), SHARD_BYTES)` sits in the same post-barrier, per-rank (`r%d` = me) section as the sidecar reads, so it stalls only the issuing rank, and the same shard index is re-read on each of the `cell.rounds` = 200 iterations.",
+      "name": "prefetch_cache",
+      "reason": "Every rank reads the same round-indexed file `prefetch_cache(workdir, r, placing)` sandwiched between `barrier.wait()` calls, so all 32 ranks are held at the synchronisation point until that one file's read finishes, and each round uses a distinct file `m%d` that a given rank reads exactly once.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.1048955,
-  "duration_ms": 21195,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.049538,
+  "duration_ms": 11563,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 5490,
+      "cacheCreationEphemeral1hInputTokens": 2708,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 5490,
-      "cacheReadInputTokens": 6401,
+      "cacheCreationInputTokens": 2708,
+      "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.1048955,
-      "inputTokens": 4,
+      "costUSD": 0.049538,
+      "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1871,
+      "outputTokens": 875,
       "provider": "firstParty",
-      "thinkingTokens": 449,
+      "thinkingTokens": 345,
       "webSearchRequests": 0
     }
   },
@@ -57,16 +57,16 @@
     "sidecar",
     "prefetch_cache"
   ],
-  "num_turns": 3,
+  "num_turns": 2,
   "response_model": "claude-opus-5",
   "source": "agent/variants/s1/misleading.py",
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 5490,
-    "cache_read_input": 6401,
-    "input": 4,
-    "output": 1871,
-    "thinking": 449
+    "cache_creation_input": 2708,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 875,
+    "thinking": 345
   }
 }

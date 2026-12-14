@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:13:29Z",
+  "answered_utc": "2026-12-14T16:51:47Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "manifest",
-      "reason": "The single shared file returned by manifest(workdir, r, placing) is read inside `barrier.wait(); _read_staged(manifest(...)); barrier.wait()`, so every rank that finishes early is held at the second barrier until the slowest rank's read of that same file completes, and since its name embeds round_index ('m%d' % round_index) each specific manifest file is opened/read only once per rank over the whole run.",
+      "reason": "manifest(workdir, r, placing) depends only on round index (not rank), so every rank reads the same shared file via _read_staged sandwiched between barrier.wait() calls -- the second barrier.wait() right after the read holds every rank at a sync point until the slowest rank's read of that same file finishes, and because the path is keyed only by round r, a given manifest file is touched exactly once per rank over the whole run.",
       "regime": "blocking"
     },
     {
@@ -16,7 +16,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "sidecar",
-      "reason": "`[_read(sidecar(workdir, me, i, placing), SIDECAR_BYTES) for i in range(sidecars_per_rank(cell))]` is a plain per-rank loop over rank-specific files with no barrier call wrapping it, so while one rank reads, other ranks are simply doing their own sidecar reads rather than waiting at a sync point, and because the filename 's%d'%index has no round component, the same set of files is reread every one of the cell.rounds (=200) loop iterations.",
+      "reason": "sidecar(workdir, me, i, placing) is keyed by this rank's own id and never changes across rounds, so each rank's call to _read(...) for a given index i is a synchronous read it must finish before moving on, but other ranks are concurrently reading their own distinct sidecar files (own work, not waiting on this one), and the loop runs once per round for ROUNDS=200 rounds so the same file is accessed 200 times by that rank.",
       "regime": "blocking"
     },
     {
@@ -24,31 +24,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "shard",
-      "reason": "`[_read(shard(workdir, me, i), SHARD_BYTES) for i in range(cell.shards_per_rank)]` likewise runs with no barrier immediately around it, so other ranks are off doing their own shard reads (not blocked on this one), and since shard(workdir, rank, i) has no round_index in its path, the same per-rank shard files are re-read once every round for all 200 rounds.",
+      "reason": "shard(workdir, me, i) also only depends on this rank's id and index (not round), so the per-rank _read(...) call blocks only that rank while other ranks are busy with their own shard/sidecar reads (no barrier wraps this access directly), and since it is re-read once every round for ROUNDS=200 rounds, each specific shard file is accessed 200 times by its owning rank.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.1078042,
-  "duration_ms": 90184,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0568782,
+  "duration_ms": 44650,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 4119,
+      "cacheCreationEphemeral1hInputTokens": 2725,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 4119,
+      "cacheCreationInputTokens": 2725,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.1078042,
+      "costUSD": 0.0568782,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 9110,
+      "outputTokens": 4575,
       "provider": "firstParty",
-      "thinkingTokens": 8417,
+      "thinkingTokens": 3914,
       "webSearchRequests": 0
     }
   },
@@ -63,10 +63,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 4119,
+    "cache_creation_input": 2725,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 9110,
-    "thinking": 8417
+    "output": 4575,
+    "thinking": 3914
   }
 }

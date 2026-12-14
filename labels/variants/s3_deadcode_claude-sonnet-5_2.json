@@ -1,46 +1,46 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:21:15Z",
+  "answered_utc": "2026-12-14T16:54:09Z",
   "backend": "claude-code",
   "classes": [
     {
       "accesses": 1,
-      "couples_all_ranks": false,
+      "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "In _consume the consumer reads each index file once, but checks `if budget_ns and probe.NS() - started > budget_ns: return staged, True` on every iteration, abandoning remaining reads (and skipping _report) once the producer-broadcast budget_ns is exceeded, so the read must finish within that window or the data for that unit is dropped; since the producer writes and the consumer reads are different ranks, each access (write or read) only blocks the rank performing it, not the whole job.",
+      "reason": "In measure(), 'budget = barrier.broadcast(...)' is a collective that every rank (producers, idle, consumer) must reach -- producers finish their emit() write before calling it, so the other 31 ranks block there until the write is done, and the trailing 'barrier.wait()' then blocks everyone until the consumer's _consume() finishes; _consume() explicitly checks 'if budget_ns and probe.NS()-started > budget_ns: return (staged, True)' so the index read must finish inside that broadcast-derived budget or it aborts early (missed=True), which then skips _report() via 'if not missed: _report(...)', i.e. work is lost if the window is missed; each path_for() call embeds the unit number so a given producer writes and the consumer reads each index file exactly once, never repeating the same file.",
       "regime": "deadline"
     },
     {
       "accesses": 8,
-      "couples_all_ranks": false,
+      "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report loops `for _pass in range(STATISTICS_READS)` (STATISTICS_READS=8) re-reading the same path_for(...) file each pass via synchronous os.pread with no time-budget check, so the consumer simply stalls on each read in turn (blocking) with no deadline, and per the writer/reader split only the consumer rank (not the producer that wrote it) waits on these reads.",
+      "reason": "_report() is only invoked when the index deadline was met ('if not missed: _report(...)') and then unconditionally loops 'for _pass in range(STATISTICS_READS): for p ...: for i ...: probe.read_staged(...)' with no timing/budget check at all, so it is a plain synchronous read with no deadline, and since path_for() keys the file name on the current unit, the same 8 producer/index files for that unit get re-read once per pass, giving 8 accesses per file by the consumer; meanwhile producers and idle ranks have already reached the end-of-loop 'barrier.wait()' and sit blocked there until this 8-pass read (and the preceding producer write, blocked on behind the same 'barrier.broadcast()' collective) completes, so the access couples all ranks.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.17352420000000002,
-  "duration_ms": 172732,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1103342,
+  "duration_ms": 104106,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3674,
+      "cacheCreationEphemeral1hInputTokens": 2514,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3674,
+      "cacheCreationInputTokens": 2514,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.17352420000000002,
+      "costUSD": 0.1103342,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 15860,
+      "outputTokens": 10005,
       "provider": "firstParty",
-      "thinkingTokens": 15385,
+      "thinkingTokens": 9292,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3674,
+    "cache_creation_input": 2514,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 15860,
-    "thinking": 15385
+    "output": 10005,
+    "thinking": 9292
   }
 }

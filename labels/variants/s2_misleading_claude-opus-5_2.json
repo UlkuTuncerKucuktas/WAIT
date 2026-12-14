@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:17:14Z",
+  "answered_utc": "2026-12-14T16:38:33Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "critical_index",
-      "reason": "Only the `_prefetch` worker process reads these (`read_staged(path_for(..., \"critical_index\", i, ...))`), running up to PREFETCH_DEPTH=8 items ahead through the bounded queue so its reads overlap the main loop's `probe.sleep_seconds(compute_s)`; the single-process job has no synchronisation point and each index i is read exactly once.",
+      "reason": "Its reads happen in the separate `multiprocessing.Process(target=_prefetch, ...)` that runs while the main loop does `probe.sleep_seconds(compute_s)`, so the access is overlapped with computation, is made by that worker alone in a single-process job, and each index file `i%d` is read exactly once in `for i in range(items)`.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "prefetch_cache",
-      "reason": "The consumer loop opens and reads each prefetch_cache file inline between `queue.get()` and `probe.sleep_seconds(compute_s)`, timing it as `gated`/`prefetch_cache_stall_ns`, so the rank stalls on it before computing; with one process and no collective, only that rank waits, and each index i is read once.",
+      "reason": "The `measure` loop calls `probe.read_staged(path_for(workdir, 'prefetch_cache', i, placing), ITEM_BYTES)` inline and cannot continue to the sleep or next iteration until it returns, the job is launched with one process so no other rank is held at a barrier, and each file is read once per `for i in range(cell.items)` pass.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.057038000000000005,
-  "duration_ms": 15116,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.041878,
+  "duration_ms": 11937,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 2748,
+      "cacheCreationEphemeral1hInputTokens": 1797,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2748,
+      "cacheCreationInputTokens": 1797,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.057038000000000005,
+      "costUSD": 0.041878,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1159,
+      "outputTokens": 933,
       "provider": "firstParty",
-      "thinkingTokens": 235,
+      "thinkingTokens": 349,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2748,
+    "cache_creation_input": 1797,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 1159,
-    "thinking": 235
+    "output": 933,
+    "thinking": 349
   }
 }

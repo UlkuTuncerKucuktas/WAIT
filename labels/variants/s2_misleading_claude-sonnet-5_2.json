@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:17:35Z",
+  "answered_utc": "2026-12-14T16:38:46Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "critical_index",
-      "reason": "The critical_index reads happen inside the separate `_prefetch` worker process via `probe.read_staged`, running concurrently while the main loop does its own `prefetch_cache` read and `probe.sleep_seconds(compute_s)`, so the read latency is meant to be overlapped with (hidden behind) that compute/sleep rather than stopping the main loop outright; each index `i` is a distinct file path and is read exactly once by the worker.",
+      "reason": "_prefetch runs as a separate multiprocessing.Process that reads each item via probe.read_staged and pushes it onto a bounded queue (maxsize=PREFETCH_DEPTH) ahead of the main loop's consumption, while the main rank is busy in probe.sleep_seconds(compute_s), so the read latency is overlapped with compute rather than stalling the rank's progress.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "prefetch_cache",
-      "reason": "`staged.append(probe.read_staged(path_for(workdir, \"prefetch_cache\", i, placing), ITEM_BYTES))` is called directly and synchronously in the main loop before `probe.sleep_seconds(compute_s)` runs, so the single process stops and waits on this read every iteration before it can proceed, and since the job runs as one process there is no other rank to couple; each index `i` maps to a distinct file, read once.",
+      "reason": "In measure(), after queue.get() the main rank calls probe.read_staged(path_for(workdir, 'prefetch_cache', i, placing), ITEM_BYTES) synchronously and only afterward calls probe.sleep_seconds(compute_s), so the rank stops and waits for each read to finish before it can proceed; since the job runs as a single process there is no other rank held at a barrier for this access, and each of the ITEMS files is read exactly once by that rank with no retry/re-open loop, giving no deadline window in the code.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0385562,
-  "duration_ms": 28248,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0311142,
+  "duration_ms": 24225,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2817,
+      "cacheCreationEphemeral1hInputTokens": 1864,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2817,
+      "cacheCreationInputTokens": 1864,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0385562,
+      "costUSD": 0.0311142,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 2706,
+      "outputTokens": 2343,
       "provider": "firstParty",
-      "thinkingTokens": 2220,
+      "thinkingTokens": 1843,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2817,
+    "cache_creation_input": 1864,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 2706,
-    "thinking": 2220
+    "output": 2343,
+    "thinking": 1843
   }
 }

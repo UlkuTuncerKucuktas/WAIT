@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:17:06Z",
+  "answered_utc": "2026-12-14T16:38:34Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "_get_tile runs inside the separate worker process started by multiprocessing.Process(target=_prefetch,...), which reads ahead into a depth-8 queue while the main loop sleeps for compute_s, so the tile read for a given index overlaps with the main rank's compute and nothing blocks on it directly; with only one job process (and no other rank) only that rank/worker touches the file, and each path_for(...,i,...) file is read exactly once per i in the prefetch loop.",
+      "reason": "tile reads happen in the separate `_prefetch` process which runs ahead filling `queue` (maxsize=PREFETCH_DEPTH=8) while the main loop is busy with `_get_mask` and `probe.sleep_seconds(compute_s)`, so the read latency is overlapped with that compute/other I/O rather than stalling the rank.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "In measure(), staged.append(_get_mask(...)) is called synchronously in the main loop right after queue.get() and before probe.sleep_seconds(compute_s), so the (single) rank stops and waits for the mask read to finish before it can proceed to compute; the job is launched with one process so no other rank is held up by it, and each mask file path_for(...,i,...) is read once per index i.",
+      "reason": "in `measure`, `_get_mask(workdir, i, placing)` is called synchronously right after `queue.get()` and before `probe.sleep_seconds(compute_s)`, so the rank's loop iteration stops and waits for that read to finish before it can proceed to compute.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0313542,
-  "duration_ms": 20087,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0299582,
+  "duration_ms": 23417,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2859,
+      "cacheCreationEphemeral1hInputTokens": 1920,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2859,
+      "cacheCreationInputTokens": 1920,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0313542,
+      "costUSD": 0.0299582,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1969,
+      "outputTokens": 2205,
       "provider": "firstParty",
-      "thinkingTokens": 1497,
+      "thinkingTokens": 1807,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2859,
+    "cache_creation_input": 1920,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 1969,
-    "thinking": 1497
+    "output": 2205,
+    "thinking": 1807
   }
 }

@@ -1,52 +1,52 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:22:20Z",
+  "answered_utc": "2026-12-14T16:57:02Z",
   "backend": "claude-code",
   "classes": [
     {
       "accesses": 1,
       "couples_all_ranks": true,
       "has_deadline": true,
-      "name": "critical_index",
-      "reason": "_consume checks 'if budget_ns and probe.NS() - started > budget_ns: return staged, True' and abandons remaining reads of this file class once the per-unit budget (broadcast from the producer's timing) is exceeded, while every producer/idle rank is already parked at the trailing barrier.wait() right after the broadcast, so the whole job stalls on this one rank's read until it finishes or times out; within one unit the double loop over (p,i) visits each distinct, unit-stamped path exactly once, so a given rank touches a given file only once.",
+      "name": "prefetch_cache",
+      "reason": "In _consume the read_staged() call for each staged file is wrapped by `if budget_ns and probe.NS() - started > budget_ns: return (staged, True)`, so the read must land inside the budget broadcast by the producer or the remaining prefetch reads for that unit are abandoned (missed=True); and because every rank (producer, consumer, idle) must rendezvous at the same `barrier.broadcast(...)` call right after the producer's write and at `barrier.wait()` right after the consumer's read, all ranks are held at that synchronisation point while this single access completes, each file path (unique per unit/producer/index) being read exactly once per rank.",
       "regime": "deadline"
     },
     {
       "accesses": 8,
       "couples_all_ranks": true,
       "has_deadline": false,
-      "name": "prefetch_cache",
-      "reason": "_report has no time check and simply does 'for _pass in range(PREFETCH_CACHE_READS): for p: for i: read_staged(...)', re-reading every file PREFETCH_CACHE_READS(=8) times unconditionally (skipped entirely only if the prior critical_index read missed), and because non-consumer ranks already reached barrier.wait() immediately after the broadcast, they all sit blocked until this loop on the consumer rank finishes.",
+      "name": "critical_index",
+      "reason": "_report has no time check at all -- it simply loops `for _pass in range(CRITICAL_INDEX_READS): ... read_staged(path_for(...))`, re-reading the same per-unit file 8 times synchronously on the consumer rank, while producers and idle ranks (having nothing left to do after their own `_emit`/`broadcast`) are already parked at the trailing `barrier.wait()`, so they are held waiting until this consumer's 8 reads finish.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0988222,
-  "duration_ms": 85380,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1330382,
+  "duration_ms": 125128,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3696,
+      "cacheCreationEphemeral1hInputTokens": 2545,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3696,
+      "cacheCreationInputTokens": 2545,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0988222,
+      "costUSD": 0.1330382,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 8381,
+      "outputTokens": 12263,
       "provider": "firstParty",
-      "thinkingTokens": 7855,
+      "thinkingTokens": 11732,
       "webSearchRequests": 0
     }
   },
   "names_sent": [
-    "critical_index",
-    "prefetch_cache"
+    "prefetch_cache",
+    "critical_index"
   ],
   "num_turns": 2,
   "response_model": "claude-sonnet-5",
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3696,
+    "cache_creation_input": 2545,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 8381,
-    "thinking": 7855
+    "output": 12263,
+    "thinking": 11732
   }
 }

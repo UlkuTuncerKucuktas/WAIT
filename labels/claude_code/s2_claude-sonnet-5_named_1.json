@@ -1,46 +1,46 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:09:23Z",
+  "answered_utc": "2026-12-14T16:30:42Z",
   "backend": "claude-code",
   "classes": [
     {
-      "accesses": 1,
+      "accesses": 300,
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "Each tiles file is read once via probe.read_staged inside the separate _prefetch worker process (one call per i in range(items)), which runs concurrently with the main rank's mask-read/compute loop and only hands results through a bounded queue, so the read is overlapped with that rank's own compute/mask work rather than stopping it, and since the job is a single-process/single-rank job this background process doesn't hold any other rank, nor is any deadline enforced.",
+      "reason": "tiles are read inside _prefetch, which runs in a separate multiprocessing.Process and feeds a depth-8 queue (PREFETCH_DEPTH), so the main loop's queue.get() only waits on the queue, not directly on the read_staged call for tiles, letting that process's reads overlap with the main loop's mask reads and compute_s sleep; only the job's single rank is involved, so no other rank is held at a barrier; and probe.read_staged is called once per index i in range(cell.items), i.e. 300 times, with no deadline check anywhere in the loop.",
       "regime": "hidden"
     },
     {
-      "accesses": 1,
+      "accesses": 300,
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "In measure(), the single rank's loop directly calls probe.read_staged on the masks path (staged.append(...)) right after queue.get(), measuring gated time before it proceeds to sleep for compute_s, so the rank stops and waits on that read each of the once-per-item accesses, with no time-window check and, since the job has only one rank/process, no other rank is involved in or held by this access.",
+      "reason": "in measure(), the main loop calls probe.read_staged(path_for(workdir, 'masks', i, placing), ITEM_BYTES) directly and synchronously before probe.sleep_seconds(compute_s), so the rank executing the loop stalls on each mask read before it can proceed; the job is launched with a single process so there is no second rank to be coupled or left running; the read happens once per i in range(cell.items) = 300 times, and there is no time-window/deadline logic bounding it.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0456182,
-  "duration_ms": 36159,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0293022,
+  "duration_ms": 21941,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2785,
+      "cacheCreationEphemeral1hInputTokens": 1846,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2785,
+      "cacheCreationInputTokens": 1846,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0456182,
+      "costUSD": 0.0293022,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 3425,
+      "outputTokens": 2169,
       "provider": "firstParty",
-      "thinkingTokens": 2965,
+      "thinkingTokens": 1629,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2785,
+    "cache_creation_input": 1846,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 3425,
-    "thinking": 2965
+    "output": 2169,
+    "thinking": 1629
   }
 }

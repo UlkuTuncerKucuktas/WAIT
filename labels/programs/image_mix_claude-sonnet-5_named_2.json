@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:23:35Z",
+  "answered_utc": "2026-12-14T16:45:15Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "train_images",
-      "reason": "The train DataLoader is built with num_workers=6 and prefetch_factor=8, so image reads happen in background worker processes ahead of time while the main process trains on the previous batch inside `for epoch in range(EPOCHS): ... while True: next(it)`, overlapping the I/O with the opt.step()/backward() compute and giving each rank its own DistributedSampler shard (other ranks are training their own shard, not waiting at a barrier), and the full train set is scanned once per epoch for EPOCHS=5 epochs.",
+      "reason": "The train DataLoader is built with num_workers=WORKERS (6) and prefetch_factor=8, so worker processes read and decode images ahead of time while the main process is busy doing opt.zero_grad()/backward()/opt.step() on the previous batch, and each rank's DistributedSampler gives it its own shard so other ranks keep training independently rather than waiting at a sync point; the full loader is iterated once per epoch for EPOCHS=5.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "val_images",
-      "reason": "The val DataLoader uses num_workers=0, so `next(vit)` performs the image read synchronously on the calling rank inside the `while True` eval loop (the code even times this as load_s), stalling that rank until the read completes, while other ranks are independently running their own eval loops until the later dist.all_reduce(acc) resynchronizes them; the val set is scanned once per epoch for EPOCHS=5 epochs.",
+      "reason": "vloader is created with num_workers=0, so each call to next(vit) reads and decodes the validation image synchronously in the main process, stalling that rank's forward pass on the read; DistributedSampler(val, shuffle=False) gives each rank its own shard, so only the accessing rank stalls while the others run their own vloader loop, and the whole val set is traversed once per epoch for EPOCHS=5.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0438042,
-  "duration_ms": 30589,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0232302,
+  "duration_ms": 13716,
+  "git_rev": "233b2f7",
   "launch": "8 ranks on two nodes, 4 per node, and WAIT_SCALE=8 WAIT_IMG_WORKERS=6 WAIT_IMG_PREFETCH=8 WAIT_IMG_EVAL_SCALE=1.25",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3269,
+      "cacheCreationEphemeral1hInputTokens": 2358,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3269,
+      "cacheCreationInputTokens": 2358,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0438042,
+      "costUSD": 0.0232302,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 3050,
+      "outputTokens": 1357,
       "provider": "firstParty",
-      "thinkingTokens": 2546,
+      "thinkingTokens": 885,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3269,
+    "cache_creation_input": 2358,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 3050,
-    "thinking": 2546
+    "output": 1357,
+    "thinking": 885
   }
 }

@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:11:52Z",
+  "answered_utc": "2026-12-14T16:51:02Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "_consume aborts its read loop once 'probe.NS() - started > budget_ns' (the budget broadcast each unit), marking the unit 'missed' and skipping _report if the window is blown, while producers/idle ranks already sit at the trailing barrier.wait() until the consumer finishes, and each index file (unit/producer/index-keyed path) is read exactly once in that loop.",
+      "reason": "_consume() checks 'if budget_ns and probe.NS() - started > budget_ns: return (staged, True)', aborting the read if it doesn't finish inside the budget broadcast from the producer's write time, and each index file (unique per unit/producer/index) is read exactly once via a single read_staged call in the nested p/i loop; meanwhile every other rank (producers, idle) has already fallen through to the trailing barrier.wait() and sits there until the consumer finishes, so the whole 32-rank job is held up on this one rank's read.",
       "regime": "deadline"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report runs 'for _pass in range(STATISTICS_READS)' (8 passes) re-reading the same statistics file each unit with no timeout check, and since this happens before the consumer reaches the shared barrier.wait() that all other 31 ranks are already parked at, those reads hold up the whole job whenever they run.",
+      "reason": "_report()'s loop 'for _pass in range(STATISTICS_READS): ... read_staged(path_for(...'statistics'...))' re-reads the very same path (path_for ignores _pass) STATISTICS_READS=8 times by the same consumer rank with no time check at all, so it is a plain synchronous read, not deadline-bound; it still runs only on the consumer while all producer and idle ranks wait at the per-unit 'barrier.wait()', coupling the whole job to this single rank's 8 reads.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.1113622,
-  "duration_ms": 100878,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1084342,
+  "duration_ms": 104142,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3656,
+      "cacheCreationEphemeral1hInputTokens": 2494,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3656,
+      "cacheCreationInputTokens": 2494,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.1113622,
+      "costUSD": 0.1084342,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 9651,
+      "outputTokens": 9823,
       "provider": "firstParty",
-      "thinkingTokens": 9231,
+      "thinkingTokens": 9286,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3656,
+    "cache_creation_input": 2494,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 9651,
-    "thinking": 9231
+    "output": 9823,
+    "thinking": 9286
   }
 }

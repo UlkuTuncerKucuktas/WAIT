@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:12:28Z",
+  "answered_utc": "2026-12-14T16:34:13Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "manifest",
-      "reason": "Every rank is pinned at `barrier.wait()` immediately before and after `_read_staged(manifest(workdir, r, placing), MANIFEST_BYTES)` on the same per-round file `m%d`, so the whole job waits on the slowest manifest read, and since the path index is the round number each rank reads a given manifest file exactly once.",
+      "reason": "`_read_staged(manifest(...))` sits between two `barrier.wait()` calls, so all 32 ranks are held at the synchronisation point while the shared per-round manifest is read, and since the path is `m%d % round_index` each individual manifest file is read exactly once.",
       "regime": "blocking"
     },
     {
@@ -16,7 +16,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "sidecar",
-      "reason": "The `for i in range(sidecars_per_rank(cell))` loop does synchronous `_read(sidecar(workdir, me, i, placing), ...)` on rank-private paths after the second `barrier.wait()` with no barrier inside the loop, so the rank blocks alone on its own files and re-reads each of them once per round (`cell.rounds` = 200).",
+      "reason": "`_read(sidecar(workdir, me, i, placing))` is a synchronous open/pread/close on the rank's own `r%d` files after the last barrier of the round, so only the reading rank stalls, and the same `s%d` files are re-read on each of the 200 rounds.",
       "regime": "blocking"
     },
     {
@@ -24,31 +24,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "shard",
-      "reason": "`_read(shard(workdir, me, i), SHARD_BYTES)` is a blocking pread on the rank's own `r%d/s%d` files, and the only barrier in that loop is unreachable (`if cell.rounds < 0`), so other ranks proceed with their own reads while each of the 2 shards is re-read in all 200 rounds.",
+      "reason": "`_read(shard(workdir, me, i), SHARD_BYTES)` blocks only the owning rank \u2014 the in-loop `barrier.wait()` is unreachable because it is guarded by `if cell.rounds < 0` with `rounds=200` \u2014 and each of the rank's shards is read once per round for 200 rounds.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.073108,
-  "duration_ms": 15280,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.058618,
+  "duration_ms": 15106,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 4105,
+      "cacheCreationEphemeral1hInputTokens": 2716,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 4105,
+      "cacheCreationInputTokens": 2716,
       "cacheReadInputTokens": 1146,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.073108,
+      "costUSD": 0.058618,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 1259,
+      "outputTokens": 1235,
       "provider": "firstParty",
-      "thinkingTokens": 418,
+      "thinkingTokens": 454,
       "webSearchRequests": 0
     }
   },
@@ -63,10 +63,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 4105,
+    "cache_creation_input": 2716,
     "cache_read_input": 1146,
     "input": 2,
-    "output": 1259,
-    "thinking": 418
+    "output": 1235,
+    "thinking": 454
   }
 }

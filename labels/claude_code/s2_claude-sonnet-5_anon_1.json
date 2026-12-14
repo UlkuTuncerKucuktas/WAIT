@@ -1,6 +1,6 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:09:38Z",
+  "answered_utc": "2026-12-14T16:30:51Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "In measure()'s main loop the rank calls `staged.append(probe.read_staged(path_for(workdir, \"class_a\", i, placing), ITEM_BYTES))` synchronously and times it as `gated`, only proceeding to `probe.sleep_seconds(compute_s)` after the read returns, so the (single) rank stops and waits on every class_a read; each per-index file is opened/read exactly once by that rank.",
+      "reason": "In measure(), the single rank calls probe.read_staged(path_for(...,'class_a',i,...)) directly in its main loop and only proceeds to probe.sleep_seconds(compute_s) after that call returns, so the rank stops and waits on each class_a read; since the job is launched with one process there are no other ranks to couple, no deadline window is enforced, and each indexed file (path_for(..., i, ...)) is read exactly once per rank.",
       "regime": "blocking"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "class_b reads happen in the separate `_prefetch` subprocess (`probe.read_staged(path_for(workdir, \"class_b\", i, placing), ITEM_BYTES)` then `queue.put(i)`), running concurrently with the main loop's compute (`probe.sleep_seconds(compute_s)`) and bounded by `PREFETCH_DEPTH=8`, so the main rank's `queue.get()` is overlapped with ongoing compute/class_a work rather than stalling on each individual read; each per-index file is read exactly once.",
+      "reason": "class_b files are read inside the separate _prefetch worker process, which runs concurrently with the main process's class_a reads and compute_s sleep and feeds a depth-8 queue, so the reads are overlapped with computation rather than something a rank blocks on; with only one process launched for the job there is no second rank to couple (the worker is an internal helper, not a rank), there's no time-window check anywhere, and each indexed path_for(...,'class_b', i, ...) file is read exactly once by the worker.",
       "regime": "hidden"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.047100199999999995,
-  "duration_ms": 37890,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.028454200000000002,
+  "duration_ms": 21550,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2793,
+      "cacheCreationEphemeral1hInputTokens": 1849,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2793,
+      "cacheCreationInputTokens": 1849,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.047100199999999995,
+      "costUSD": 0.028454200000000002,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 3570,
+      "outputTokens": 2083,
       "provider": "firstParty",
-      "thinkingTokens": 3054,
+      "thinkingTokens": 1583,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2793,
+    "cache_creation_input": 1849,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 3570,
-    "thinking": 3054
+    "output": 2083,
+    "thinking": 1583
   }
 }

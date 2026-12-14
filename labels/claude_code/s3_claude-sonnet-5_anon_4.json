@@ -1,46 +1,46 @@
 {
   "anonymised": true,
-  "answered_utc": "2026-12-14T13:14:42Z",
+  "answered_utc": "2026-12-14T16:52:43Z",
   "backend": "claude-code",
   "classes": [
     {
       "accesses": 1,
-      "couples_all_ranks": false,
+      "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "_consume reads each class_a path exactly once via probe.read_staged, but checks `if budget_ns and probe.NS() - started > budget_ns: return staged, True` on every iteration, so any file not yet read when the broadcasted per-unit budget_ns (derived from producer timing) expires is simply never read and counted in `dropped` -- a hard time window or the data is lost; because the producer writes in _emit and the consumer reads later in _consume on different ranks, each access only stalls the rank performing it (couples_all_ranks is false) rather than the whole job.",
+      "reason": "_consume() compares probe.NS()-started against budget_ns on every iteration and bails out early (returning missed=True, abandoning the remaining class_a files for that unit) once the window is exceeded, which is exactly a deadline-bounded access; and because every rank (producers/idle via barrier.broadcast() and then the collective barrier.wait()) is held until the consumer finishes this read attempt, the access couples all ranks even though only the consumer rank touches the file, and each distinct class_a path (unique per unit/producer/i) is read exactly once by that rank.",
       "regime": "deadline"
     },
     {
       "accesses": 8,
-      "couples_all_ranks": false,
+      "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "_report reads the same class_b path CLASS_B_READS (=8) times in its `for _pass in range(CLASS_B_READS)` loop with plain probe.read_staged calls and no timing check at all, so the consumer rank simply stops and waits on each of the 8 opens/preads in turn with no window to miss; since the producer wrote it earlier in _emit and only the consumer rank performs these repeated reads (with other ranks not tied to this specific access, per the writer/reader-on-different-ranks rule), couples_all_ranks is false.",
+      "reason": "_report() has no time-budget check at all -- it simply loops CLASS_B_READS (=8) passes doing synchronous os.pread() of the same class_b path each time -- so the consumer rank just blocks until these reads finish, and since producers/idle ranks are already waiting on the shared barrier.wait() at the bottom of the unit loop, they are stalled the whole time this one rank does its 8 reread passes, coupling all ranks to this single rank's access.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.18844820000000004,
-  "duration_ms": 185787,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.1223422,
+  "duration_ms": 119163,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3670,
+      "cacheCreationEphemeral1hInputTokens": 2506,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3670,
+      "cacheCreationInputTokens": 2506,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.18844820000000004,
+      "costUSD": 0.1223422,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 17354,
+      "outputTokens": 11209,
       "provider": "firstParty",
-      "thinkingTokens": 16799,
+      "thinkingTokens": 10682,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3670,
+    "cache_creation_input": 2506,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 17354,
-    "thinking": 16799
+    "output": 11209,
+    "thinking": 10682
   }
 }

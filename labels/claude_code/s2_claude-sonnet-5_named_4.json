@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:09:51Z",
+  "answered_utc": "2026-12-14T16:30:46Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,39 +8,39 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "tiles",
-      "reason": "Tiles are read inside the separate _prefetch worker process via probe.read_staged, running concurrently with the main loop's probe.sleep_seconds(compute_s) and mask reads, with a depth-8 queue buffering results, so the tile read overlaps computation instead of stopping the rank (queue.get() only waits on the prefetcher's pace, not directly on the file access).",
+      "reason": "Tiles are read entirely inside the separate _prefetch worker process which races ahead of the main loop (queue.put(i) after each read, maxsize=PREFETCH_DEPTH=8), so by the time the main loop calls queue.get() the read has typically already completed and is overlapped with the main loop's probe.sleep_seconds(compute_s); the job itself runs as a single process so no other job rank is ever held up by it, and each path_for(...,'tiles',i,...) is read exactly once via probe.read_staged in the 'for i in range(items)' loop with no time-window check.",
       "regime": "hidden"
     },
     {
       "accesses": 1,
-      "couples_all_ranks": true,
+      "couples_all_ranks": false,
       "has_deadline": false,
       "name": "masks",
-      "reason": "probe.read_staged on the mask path is called synchronously in measure()'s main loop and timed as gated/masks_stall_ns immediately before probe.sleep_seconds(compute_s), so the single process halts on that read before it can proceed, and since the job is launched with one process this stall is a stall of the whole job.",
+      "reason": "In measure(), after queue.get() the single process calls probe.read_staged(path_for(...,'masks',i,...)) synchronously and only then sleeps for compute_s, so the (sole) rank stops and waits on each mask read before it can proceed; since the job is launched with one process there are no other ranks to couple, and each mask file is read exactly once per the 'for i in range(cell.items)' loop with no deadline logic present.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0671862,
-  "duration_ms": 61044,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0256702,
+  "duration_ms": 18153,
+  "git_rev": "233b2f7",
   "launch": "one process, and WAIT_SCALE=1",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 2787,
+      "cacheCreationEphemeral1hInputTokens": 1848,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 2787,
+      "cacheCreationInputTokens": 1848,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0671862,
+      "costUSD": 0.0256702,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 5581,
+      "outputTokens": 1805,
       "provider": "firstParty",
-      "thinkingTokens": 5164,
+      "thinkingTokens": 1284,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 2787,
+    "cache_creation_input": 1848,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 5581,
-    "thinking": 5164
+    "output": 1805,
+    "thinking": 1284
   }
 }

@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:23:28Z",
+  "answered_utc": "2026-12-14T16:45:08Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "train_images",
-      "reason": "The train DataLoader is built with num_workers=6 (WAIT_IMG_WORKERS) and prefetch_factor=8, so background worker processes read/decode images ahead of time while the main process runs opt.zero_grad()/backward()/opt.step() on the previous batch, overlapping the file reads with compute; each rank's DistributedSampler shard is read once per of the EPOCHS=5 loop iterations, and other ranks keep looping their own batches rather than waiting on this rank's read.",
+      "reason": "DataLoader(train, num_workers=6, prefetch_factor=8) launches background worker processes that prefetch batches while the main rank runs opt.zero_grad()/backward()/opt.step(), so no rank ever blocks waiting on the read; each rank's own DistributedSampler shard is iterated once per epoch for EPOCHS=5 epochs with no inter-rank wait during the loader loop.",
       "regime": "hidden"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": false,
       "has_deadline": false,
       "name": "val_images",
-      "reason": "vloader is created with num_workers=0, so next(vit) performs the image decode/transform synchronously in the calling rank's main thread (explicitly timed as load_s), stalling that rank until the read completes, once per epoch for EPOCHS=5 epochs, while other ranks continue their own eval loop independently (no barrier until the later dist.all_reduce(acc)).",
+      "reason": "vloader is built with num_workers=0, so each call to next(vit) inside the `with torch.no_grad()` while-loop synchronously decodes/loads the image on the calling rank before model(x) can run, i.e. that rank stops and waits; other ranks are simultaneously running their own vloader loop (the all_reduce sync happens only after the loop), and each rank's shard of val is traversed once per epoch across EPOCHS=5 epochs.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.0432082,
-  "duration_ms": 30038,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0226802,
+  "duration_ms": 13313,
+  "git_rev": "233b2f7",
   "launch": "8 ranks on two nodes, 4 per node, and WAIT_SCALE=8 WAIT_IMG_WORKERS=6 WAIT_IMG_PREFETCH=8 WAIT_IMG_EVAL_SCALE=1.25",
   "model": "claude-sonnet-5",
   "model_usage": {
     "claude-sonnet-5": {
-      "cacheCreationEphemeral1hInputTokens": 3270,
+      "cacheCreationEphemeral1hInputTokens": 2358,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3270,
+      "cacheCreationInputTokens": 2358,
       "cacheReadInputTokens": 1121,
       "canonicalModel": "claude-sonnet-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.0432082,
+      "costUSD": 0.0226802,
       "inputTokens": 2,
       "maxOutputTokens": 64000,
-      "outputTokens": 2990,
+      "outputTokens": 1302,
       "provider": "firstParty",
-      "thinkingTokens": 2512,
+      "thinkingTokens": 829,
       "webSearchRequests": 0
     }
   },
@@ -54,10 +54,10 @@
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3270,
+    "cache_creation_input": 2358,
     "cache_read_input": 1121,
     "input": 2,
-    "output": 2990,
-    "thinking": 2512
+    "output": 1302,
+    "thinking": 829
   }
 }

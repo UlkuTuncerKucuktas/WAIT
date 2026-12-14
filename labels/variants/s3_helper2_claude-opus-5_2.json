@@ -1,6 +1,6 @@
 {
   "anonymised": false,
-  "answered_utc": "2026-12-14T13:19:57Z",
+  "answered_utc": "2026-12-14T16:54:31Z",
   "backend": "claude-code",
   "classes": [
     {
@@ -8,7 +8,7 @@
       "couples_all_ranks": true,
       "has_deadline": true,
       "name": "index",
-      "reason": "`_consume` reads each index file exactly once via `_index_entry` under the broadcast `budget_ns`, bailing out with `return staged, True` (counted as `dropped`/`drop_rate`) if the window expires, while all other ranks are held at the loop's trailing `barrier.wait()`.",
+      "reason": "`_consume` guards every `_index_entry` with `if budget_ns and probe.NS() - started > budget_ns: return (staged, True)`, so the consumer's single read per file must land inside the broadcast budget while all other ranks sit at the loop's trailing `barrier.wait()`.",
       "regime": "deadline"
     },
     {
@@ -16,31 +16,31 @@
       "couples_all_ranks": true,
       "has_deadline": false,
       "name": "statistics",
-      "reason": "`_report` re-reads every statistics file `for _pass in range(STATISTICS_READS)` = 8 times with no budget check, and the consumer stops dead in those `read_staged` calls while the producers and idle ranks wait at `barrier.wait()`.",
+      "reason": "`_report` loops `for _pass in range(STATISTICS_READS)` re-reading each file 8 times with no clock/budget check, and the producers and idle ranks are held at `barrier.wait()` until the consumer finishes those reads.",
       "regime": "blocking"
     }
   ],
   "claude_code_version": "2.1.346 (Claude Code)",
-  "cost_usd": 0.078503,
-  "duration_ms": 20512,
-  "git_rev": "ceea86f",
+  "cost_usd": 0.0981375,
+  "duration_ms": 24678,
+  "git_rev": "233b2f7",
   "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
   "model": "claude-opus-5",
   "model_usage": {
     "claude-opus-5": {
-      "cacheCreationEphemeral1hInputTokens": 3677,
+      "cacheCreationEphemeral1hInputTokens": 4386,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationInputTokens": 3677,
-      "cacheReadInputTokens": 1146,
+      "cacheCreationInputTokens": 4386,
+      "cacheReadInputTokens": 4815,
       "canonicalModel": "claude-opus-5",
       "contextWindow": 1000000,
       "costBasis": "list",
-      "costUSD": 0.078503,
-      "inputTokens": 2,
+      "costUSD": 0.0981375,
+      "inputTokens": 4,
       "maxOutputTokens": 64000,
-      "outputTokens": 1646,
+      "outputTokens": 2074,
       "provider": "firstParty",
-      "thinkingTokens": 882,
+      "thinkingTokens": 896,
       "webSearchRequests": 0
     }
   },
@@ -48,16 +48,16 @@
     "index",
     "statistics"
   ],
-  "num_turns": 2,
+  "num_turns": 3,
   "response_model": "claude-opus-5",
   "source": "agent/variants/s3/helper2.py",
   "stop_reason": "tool_use",
   "terminal_reason": "completed",
   "usage": {
-    "cache_creation_input": 3677,
-    "cache_read_input": 1146,
-    "input": 2,
-    "output": 1646,
-    "thinking": 882
+    "cache_creation_input": 4386,
+    "cache_read_input": 4815,
+    "input": 4,
+    "output": 2074,
+    "thinking": 896
   }
 }
