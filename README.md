@@ -24,6 +24,12 @@ branch `conference`.
 
 The Darshan logs and the Imagenette archives are not included.
 
+The profile of S3 has Darshan on the consumer only, because Darshan on the producers slows the
+writes that set the window. Its Default cells drop units like a run without Darshan on the same
+day (`out/ledgers/plain_s3_32.jsonl`, compared in `out/results/s3_profile_check.csv`). The earlier
+profile with Darshan on all ranks dropped no unit and gave the same picks
+(`out/ledgers/check_s3_all_ranks.jsonl`, `out/profiles/check_s3_all_ranks.csv`).
+
 ## Names in the code
 
 | Paper | Code |

@@ -27,20 +27,23 @@ def constructed():
     rows = []
     for ledger in sorted(glob.glob("out/ledgers/profile_*.jsonl")):
         scen = re.match(r"profile_(s\d)_", os.path.basename(ledger)).group(1)
-        for line in open(ledger):
-            r = json.loads(line)
-            if r["arm"] != "default":
-                continue
-            key, job = r["key"], r["slurm_job"]
-            point = r["cell_compute_ratio"] if scen == "s2" else r["scale"]
+        # Every Default cell of the profiled job at one point counts, pooled.
+        runs = [r for r in map(json.loads, open(ledger)) if r["arm"] == "default"]
+        points = {}
+        for r in runs:
+            points.setdefault(r["cell_compute_ratio"] if scen == "s2" else r["scale"], []).append(r)
+        for point, cells in points.items():
+            job = cells[0]["slurm_job"]
+            keys = [r["key"] for r in cells]
             per_file = {}
             logs = sorted(glob.glob(os.path.join(LOGS, job, "*.darshan")))
             for log in logs:
                 for path, counter, value in records(log):
-                    if "/%s/" % key in path:
-                        per_file.setdefault((log, path), collections.Counter())[counter] += value
+                    for key in keys:
+                        if "/%s/" % key in path:
+                            per_file.setdefault((log, path, key), collections.Counter())[counter] += value
             agg = {}
-            for (log, path), c in per_file.items():
+            for (log, path, key), c in per_file.items():
                 cls = CONSTRUCTED.get(path.split("/%s/" % key, 1)[1].split("/")[0])
                 if not cls or not (c["POSIX_READS"] + c["POSIX_WRITES"]):
                     continue

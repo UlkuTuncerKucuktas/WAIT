@@ -147,7 +147,19 @@ def s3_drops():
                         st.median(g["consume_ns_p50"] for g in got), st.median(g["budget_ns_p50"] for g in got)])
 
 
+def s3_profile_check():
+    # The profiled Default runs against plain Default runs of the same day.
+    with open("out/results/s3_profile_check.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["run", "cells", "units", "dropped", "consume_ns_p50", "window_ns_p50"])
+        for run in ("profile", "plain"):
+            got = [r for r in map(json.loads, open("out/ledgers/%s_s3_32.jsonl" % run)) if r["arm"] == "default"]
+            w.writerow([run, len(got), sum(g["units"] for g in got), sum(g["dropped"] for g in got),
+                        st.median(g["consume_ns_p50"] for g in got), st.median(g["budget_ns_p50"] for g in got)])
+
+
 if __name__ == "__main__":
     main()
     s1_budget()
     s3_drops()
+    s3_profile_check()
