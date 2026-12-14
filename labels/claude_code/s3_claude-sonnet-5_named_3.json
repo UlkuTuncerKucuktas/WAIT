@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:11:36Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume the consumer aborts and drops any remaining index files once 'probe.NS() - started > budget_ns' (the budget broadcast from the producer's own write time), so an index file not read inside that window is lost rather than delayed; every other rank is held at the preceding 'barrier.broadcast(...)' and the trailing 'barrier.wait()' each unit until that read (or its timeout) finishes, and each specific (unit,p,i) index path is only touched once inside the nested p,i loops of _consume.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report's reads use plain synchronous os.pread calls with no NS()-based budget check, so they simply run to completion while all other ranks (producers/idle) sit at the shared 'barrier.wait()' at the end of the unit loop until the consumer's _report finishes; its 'for _pass in range(STATISTICS_READS)' loop (STATISTICS_READS=8) re-reads the exact same path_for(...) file 8 times per unit for the same consumer rank.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.09571219999999998,
+  "duration_ms": 84444,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3656,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3656,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.09571219999999998,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 8086,
+      "provider": "firstParty",
+      "thinkingTokens": 7607,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "statistics",
+    "index"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s3_deadline.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3656,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 8086,
+    "thinking": 7607
+  }
+}

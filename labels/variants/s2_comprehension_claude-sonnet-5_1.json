@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:16:07Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Tiles are read inside _prefetch, which runs in a separate multiprocessing.Process that races ahead filling a depth-8 queue while the single job rank is busy in probe.sleep_seconds(compute_s), so the read is overlapped with compute rather than blocking the rank; each tile path i is read exactly once via a single probe.read_staged call in the prefetch loop, and since the job is launched with one process there is no second rank to couple.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In measure(), the main loop calls probe.read_staged(path_for(...,\"masks\",...)) synchronously and only afterward calls probe.sleep_seconds(compute_s), so the rank stops and waits for the mask read (recorded as 'gated') before it can proceed; with only one job process launched, this wait affects only that single rank, and each mask file i is read exactly once per loop iteration with no deadline logic present.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0385622,
+  "duration_ms": 27459,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2786,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2786,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0385622,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2719,
+      "provider": "firstParty",
+      "thinkingTokens": 2246,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "masks",
+    "tiles"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/comprehension.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2786,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2719,
+    "thinking": 2246
+  }
+}

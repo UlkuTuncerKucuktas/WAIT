@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:22:57Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "val_images",
+      "reason": "vloader is built with num_workers=0, so each val image is decoded inline in the main process and the rank stalls at next(vit) (timed as eval_load_s) before model(x) can run, while the other ranks are independently running their own eval shard and only meet at the later dist.all_reduce(acc), and the loop repeats once per epoch for EPOCHS=5.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "train_images",
+      "reason": "The train loader uses num_workers=6 and prefetch_factor=8, so batches are read and decoded by worker processes ahead of the lossf(model(x),y).backward()/opt.step() compute on each rank's own DistributedSampler shard, and sampler.set_epoch(epoch) runs the pass once per epoch for EPOCHS=5.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.069288,
+  "duration_ms": 19446,
+  "git_rev": "ceea86f",
+  "launch": "8 ranks on two nodes, 4 per node, and WAIT_SCALE=8 WAIT_IMG_WORKERS=6 WAIT_IMG_PREFETCH=8 WAIT_IMG_EVAL_SCALE=1.25",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 3203,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3203,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.069288,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1467,
+      "provider": "firstParty",
+      "thinkingTokens": 626,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "val_images",
+    "train_images"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "source": "programs/image_pipeline/train_multi.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3203,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 1467,
+    "thinking": 626
+  }
+}

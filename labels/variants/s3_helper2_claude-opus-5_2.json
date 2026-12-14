@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:19:57Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "`_consume` reads each index file exactly once via `_index_entry` under the broadcast `budget_ns`, bailing out with `return staged, True` (counted as `dropped`/`drop_rate`) if the window expires, while all other ranks are held at the loop's trailing `barrier.wait()`.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "`_report` re-reads every statistics file `for _pass in range(STATISTICS_READS)` = 8 times with no budget check, and the consumer stops dead in those `read_staged` calls while the producers and idle ranks wait at `barrier.wait()`.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.078503,
+  "duration_ms": 20512,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 3677,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3677,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.078503,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 1646,
+      "provider": "firstParty",
+      "thinkingTokens": 882,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "index",
+    "statistics"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "source": "agent/variants/s3/helper2.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3677,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 1646,
+    "thinking": 882
+  }
+}

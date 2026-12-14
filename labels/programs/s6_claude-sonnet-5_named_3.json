@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:24:31Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 800,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "chunk",
+      "reason": "Each rank's chunks are read by its own Prefetcher background thread (depth=8 look-ahead) while the main loop does barrier/forcing/compute work, and pf.take(i) only blocks the issuing rank if the prefetch fell behind -- other ranks' progress is untouched; chunks_per_rank(cell)=max(1,50*MIB//65536)=800 reads per rank with the default cell.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "forcing",
+      "reason": "Rank 0's `_read(forcing_path(...))` sits between two `barrier.wait()` calls in the step loop, so every rank is held at the second barrier until rank 0's read finishes, and this happens once per step (cell.steps=200 by default).",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0608322,
+  "duration_ms": 39654,
+  "git_rev": "ceea86f",
+  "launch": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16 WAIT_S6_HASHES=64",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 5756,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 5756,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0608322,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 3758,
+      "provider": "firstParty",
+      "thinkingTokens": 3348,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "chunk",
+    "forcing"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s6_forcing.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 5756,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 3758,
+    "thinking": 3348
+  }
+}

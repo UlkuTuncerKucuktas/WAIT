@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:17:22Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read inside _prefetch, which runs as a separate multiprocessing.Process feeding a bounded queue (maxsize=PREFETCH_DEPTH=8) concurrently with the main loop's compute_s sleep and mask read, so each tile read is overlapped with the main rank's computation rather than sitting on its critical path; since the job is launched with a single process/rank, whatever stall does occur (queue.get()) affects that one rank, which is trivially 'all ranks' in this job, and each tile index i is fetched exactly once via _get_tile(workdir, i, placing) inside the per-item loop.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In measure()'s main loop, staged.append(_get_mask(workdir, i, placing)) is called and timed (t1 = probe.NS(); ...; gated.append(probe.NS() - t1)) directly before probe.sleep_seconds(compute_s), so the sole rank must wait for each mask read to finish before it can proceed to compute -- a synchronous, non-overlapped access; with only one process in the job this blocking trivially blocks 'all ranks', each mask index i being read exactly once per the loop over cell.items.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0438902,
+  "duration_ms": 33836,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2858,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2858,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0438902,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 3223,
+      "provider": "firstParty",
+      "thinkingTokens": 2656,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/helper2.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2858,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 3223,
+    "thinking": 2656
+  }
+}

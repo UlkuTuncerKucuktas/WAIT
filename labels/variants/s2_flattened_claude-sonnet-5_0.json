@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:16:59Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Each tiles/i file is read exactly once by probe.read_staged inside _prefetch, which runs in a separate multiprocessing.Process started before the main loop, so the read overlaps with the main rank's probe.sleep_seconds(compute_s) compute phase rather than blocking it directly; since the job is launched with a single process there are no other job ranks to couple on this access.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In measure(), the main loop calls probe.read_staged(path_for(...,'masks',...)) synchronously for each i and only proceeds to probe.sleep_seconds(compute_s) afterward, so the single rank stalls on that read (recorded as gated/masks_stall_ns) before continuing; with only one process launched there is no second rank to be coupled.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0408002,
+  "duration_ms": 29444,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2788,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2788,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0408002,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2942,
+      "provider": "firstParty",
+      "thinkingTokens": 2512,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/flattened.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2788,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2942,
+    "thinking": 2512
+  }
+}

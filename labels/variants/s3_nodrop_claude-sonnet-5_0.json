@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:23:23Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "index",
+      "reason": "Producer's _emit->write_paths and consumer's _consume->read_staged are plain synchronous open/write/close and open/pread/close calls with no overlap with other work, and every rank (producers, consumer, idle) unconditionally calls the same barrier.broadcast() right after the write step and barrier.wait() right after the read step each unit, so all 32 ranks stall until that one rank's access finishes; budget_ns is passed into _consume but never compared against elapsed time (missed is hardcoded to False), so no deadline is actually enforced; since path_for encodes the unit number, each specific index file is written once by its producer and read once by the consumer per unit.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "Writes happen once via the same _emit->write_paths synchronous call as index, and reads happen via _report's `for _pass in range(STATISTICS_READS): ... probe.read_staged(path_for(...,'statistics',unit,p,i,placing))`, which reuses the identical path across all STATISTICS_READS=8 passes so the consumer rereads the same file 8 times per unit synchronously; the same universal barrier.broadcast() (after writes) and barrier.wait() (after _report finishes, since _report only runs 'if not missed') force every rank in the job to wait on that one rank's access, and missed is hardcoded False in _consume so there's no real deadline gating when _report runs.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.1391342,
+  "duration_ms": 127019,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3604,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3604,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1391342,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 12449,
+      "provider": "firstParty",
+      "thinkingTokens": 11817,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "index",
+    "statistics"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s3/nodrop.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3604,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 12449,
+    "thinking": 11817
+  }
+}

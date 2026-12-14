@@ -1,0 +1,72 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:14:04Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round the read is sandwiched between barrier.wait() calls (one right before, one right after the _read_staged of manifest(...)), so ranks that finish early sit at the second barrier until every rank's manifest read completes, coupling all ranks; the path embeds round_index, so a given manifest file is read exactly once by a given rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The `for i in range(sidecars_per_rank(cell)): _read(sidecar(workdir, me, i, placing), ...)` loop is a plain blocking pread with no surrounding barrier, and while one rank does it the others are busy doing their own sidecar/shard reads rather than waiting at a sync point, so it only blocks the accessing rank; since the sidecar path depends only on rank/index (not round r), the same file is re-read once per round for all 200 rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "`for i in range(cell.shards_per_rank): _read(shard(workdir, me, i), ...)` is likewise an unbracketed blocking pread executed by each rank independently with no barrier immediately following, so other ranks are doing their own work rather than waiting on this particular access; the shard path has no round dependence, so the same shard file is re-read once every round across all 200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0762382,
+  "duration_ms": 55546,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4115,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4115,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0762382,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 5955,
+      "provider": "firstParty",
+      "thinkingTokens": 5309,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "shard",
+    "sidecar",
+    "manifest"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s1/flattened.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4115,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 5955,
+    "thinking": 5309
+  }
+}

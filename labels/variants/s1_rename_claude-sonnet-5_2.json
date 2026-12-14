@@ -1,0 +1,72 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:16:09Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "In measure(), the manifest read via _timed_get (synchronous os.open/os.pread) sits between two barrier.wait() calls each round, so every rank is held at the second barrier until all ranks finish their manifest read, coupling them all; the path manifest(workdir, r, ...) encodes the round index (m%d % r) so each distinct manifest file is opened and read exactly once by a given rank across the whole run, and nothing bounds completion time (just measured), so there is no deadline.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The sidecar reads (for i in range(sidecars_per_rank(cell)): _get(...)) use blocking os.pread with no barrier wrapping them, so while one rank reads, the others are busy doing their own sidecar/shard reads rather than waiting at a sync point, making this rank-local; the path sidecar(workdir, me, i, layout_plan) does not depend on the round index r, so the same file (for a given i) is reread once per round for all cell.rounds=200 rounds by that rank, and completion is only timed, never deadline-bound.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Shard reads (for i in range(cell.shards_per_rank): _get(shard(...))) are plain blocking os.pread calls inside the per-round loop with no surrounding barrier, so other ranks are off doing their own independent work rather than waiting, making it rank-local; shard(workdir, rank, i) has no round-index component, so the same shard file is reread once per round across all 200 rounds by that rank, with no enforced completion window.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.06100019999999999,
+  "duration_ms": 42826,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4173,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4173,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.06100019999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 4408,
+      "provider": "firstParty",
+      "thinkingTokens": 3668,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "manifest",
+    "sidecar",
+    "shard"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s1/rename.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4173,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 4408,
+    "thinking": 3668
+  }
+}

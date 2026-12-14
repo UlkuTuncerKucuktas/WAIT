@@ -1,0 +1,72 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:15:22Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round's read goes through _read_staged's sequential open/fstat/pread/close with the rank assigning the result (o,f,d) before moving on, so the rank stalls on it; only one barrier.wait() precedes the whole rounds loop (not per access) so other ranks aren't held up by any single manifest read, and because manifest(workdir, r, placing) embeds the round index r in the filename ('m%d' % r), a given manifest file is opened by that rank exactly once across the run.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "_read(path, SIDECAR_BYTES) does a synchronous open/fstat/pread/close that the rank's for-loop waits on before the next index, and since no per-round barrier exists (only the single barrier.wait() before the whole rounds loop and barrier.gather() after it), other ranks aren't blocked by this rank's sidecar reads; the inner loop 'for i in range(sidecars_per_rank(cell))' uses the same fixed i-indexed filename (sidecar(workdir, me, i, placing)) every round, so each of that rank's sidecar files is re-read once per round for cell.rounds=200 rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "shard reads use the same blocking _read (open/fstat/pread/close) that the rank waits on sequentially in the inner 'for i in range(cell.shards_per_rank)' loop, with no synchronization point tying this to other ranks' progress (barrier only wraps the whole rounds loop), so it only blocks the accessing rank; shard(workdir, rank, i) depends only on the fixed index i (not the round r), so the same shard file is reread once per round across all cell.rounds=200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.05918819999999999,
+  "duration_ms": 39565,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4095,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4095,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.05918819999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 4258,
+      "provider": "firstParty",
+      "thinkingTokens": 3467,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "manifest",
+    "sidecar",
+    "shard"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s1/nobarrier.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4095,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 4258,
+    "thinking": 3467
+  }
+}

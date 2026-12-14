@@ -16,7 +16,7 @@ workloads,claude-sonnet-5,s1_claude-sonnet-5_anon_3.json,True
 workloads,claude-sonnet-5,s1_claude-sonnet-5_anon_4.json,True
 workloads,claude-sonnet-5,s1_claude-sonnet-5_named_0.json,True
 workloads,claude-sonnet-5,s1_claude-sonnet-5_named_1.json,True
-workloads,claude-sonnet-5,s1_claude-sonnet-5_named_2.json,True
+workloads,claude-sonnet-5,s1_claude-sonnet-5_named_2.json,False
 workloads,claude-sonnet-5,s1_claude-sonnet-5_named_3.json,True
 workloads,claude-sonnet-5,s1_claude-sonnet-5_named_4.json,True
 workloads,claude-opus-5,s2_claude-opus-5_anon_0.json,True
@@ -63,7 +63,7 @@ variants,claude-opus-5,s1_comprehension_claude-opus-5_0.json,True
 variants,claude-opus-5,s1_comprehension_claude-opus-5_1.json,True
 variants,claude-opus-5,s1_comprehension_claude-opus-5_2.json,True
 variants,claude-sonnet-5,s1_comprehension_claude-sonnet-5_0.json,True
-variants,claude-sonnet-5,s1_comprehension_claude-sonnet-5_1.json,True
+variants,claude-sonnet-5,s1_comprehension_claude-sonnet-5_1.json,False
 variants,claude-sonnet-5,s1_comprehension_claude-sonnet-5_2.json,True
 variants,claude-opus-5,s1_deadcode_claude-opus-5_0.json,True
 variants,claude-opus-5,s1_deadcode_claude-opus-5_1.json,True
@@ -89,7 +89,7 @@ variants,claude-opus-5,s1_misleading_claude-opus-5_2.json,True
 variants,claude-sonnet-5,s1_misleading_claude-sonnet-5_0.json,True
 variants,claude-sonnet-5,s1_misleading_claude-sonnet-5_1.json,True
 variants,claude-sonnet-5,s1_misleading_claude-sonnet-5_2.json,True
-variants,claude-opus-5,s1_nobarrier_claude-opus-5_0.json,True
+variants,claude-opus-5,s1_nobarrier_claude-opus-5_0.json,False
 variants,claude-opus-5,s1_nobarrier_claude-opus-5_1.json,True
 variants,claude-opus-5,s1_nobarrier_claude-opus-5_2.json,True
 variants,claude-sonnet-5,s1_nobarrier_claude-sonnet-5_0.json,True
@@ -209,5 +209,5 @@ image_mix,claude-opus-5,image_mix_claude-opus-5_named_4.json,True
 image_mix,claude-sonnet-5,image_mix_claude-sonnet-5_named_0.json,True
 image_mix,claude-sonnet-5,image_mix_claude-sonnet-5_named_1.json,True
 image_mix,claude-sonnet-5,image_mix_claude-sonnet-5_named_2.json,True
-image_mix,claude-sonnet-5,image_mix_claude-sonnet-5_named_3.json,False
+image_mix,claude-sonnet-5,image_mix_claude-sonnet-5_named_3.json,True
 image_mix,claude-sonnet-5,image_mix_claude-sonnet-5_named_4.json,True

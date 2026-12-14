@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:19:36Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume reads each index file exactly once (single pass over p,i) but checks `if budget_ns and probe.NS() - started > budget_ns: return staged, True` before every read, aborting and marking the unit 'missed/dropped' if the window (set from the producer's timing via barrier.broadcast) is exceeded, and because this runs before the per-unit barrier.wait(), every other rank sits idle at that barrier until the consumer finishes or times out, so the whole job is held on this one access.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report has no time check and unconditionally loops `for _pass in range(STATISTICS_READS)` (STATISTICS_READS=8) re-reading each producer's same statistics file path every pass, and since _report runs before the final barrier.wait() in the unit loop, producers and idle ranks are simply parked at that barrier (not computing) until the consumer finishes all 8 passes, giving a plain rendezvous-style block with no deadline.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.09143219999999999,
+  "duration_ms": 78837,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3676,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3676,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.09143219999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 7650,
+      "provider": "firstParty",
+      "thinkingTokens": 7156,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "statistics",
+    "index"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s3/deadcode.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3676,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 7650,
+    "thinking": 7156
+  }
+}

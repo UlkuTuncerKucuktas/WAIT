@@ -1,0 +1,63 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-12-14T13:09:32Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "class_b is read inside the separate `_prefetch` process that runs concurrently with the main loop's `probe.sleep_seconds(compute_s)` compute step, and the main loop only drains the bounded queue (`queue.get()`), so the read latency is overlapped with computation rather than something the single job rank directly waits on; the job has only one process so no other rank is coupled, and each file index i is read exactly once in `for i in range(items): probe.read_staged(... 'class_b' ...)`.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "class_a is read synchronously in the main `measure` loop via `staged.append(probe.read_staged(path_for(workdir,'class_a',i,placing), ITEM_BYTES))` before the subsequent `probe.sleep_seconds(compute_s)`, so the sole job rank stalls on this call (captured as gated/class_a_stall_ns); with only one process in the job there is no other rank to couple, and each file i is read exactly once per the `for i in range(cell.items)` loop with no deadline check anywhere in the code.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0364702,
+  "duration_ms": 24963,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2793,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2793,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0364702,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2507,
+      "provider": "firstParty",
+      "thinkingTokens": 1980,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s2_hidden.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2793,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2507,
+    "thinking": 1980
+  }
+}

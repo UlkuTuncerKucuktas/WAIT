@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:17:34Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "critical_index",
+      "reason": "Each critical_index file is read once via probe.read_staged inside the separate _prefetch worker process, which runs ahead (buffered by the maxsize=PREFETCH_DEPTH queue) while the single main rank is busy with its own read_staged call and sleep_seconds(compute_s), so the read is overlapped with that compute/I-O rather than the rank waiting on it directly; with only one process launched there are no other ranks to couple, and nothing in the loop enforces a time budget.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "prefetch_cache",
+      "reason": "In measure(), the main rank calls staged.append(probe.read_staged(path_for(...,'prefetch_cache', i, ...))) synchronously inside the per-item for-loop and only proceeds to sleep_seconds(compute_s) after it returns (timed as 'gated'), so the rank stops and waits for each read; it's the only process in the job (so no other ranks are coupled) and there is no deadline check, with exactly one such read performed per file index i.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.040880200000000005,
+  "duration_ms": 30415,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2818,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2818,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.040880200000000005,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2938,
+      "provider": "firstParty",
+      "thinkingTokens": 2465,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "prefetch_cache",
+    "critical_index"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/misleading.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2818,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2938,
+    "thinking": 2465
+  }
+}

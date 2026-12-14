@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:23:54Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In `_take`, each index file is read once via `read_staged`, but before every read the loop checks `if budget_ns and probe.NS() - started > budget_ns: return timings, True`, aborting remaining reads as 'missed' if the broadcasted budget window expires, while every producer/idle rank has already reached the following `barrier.wait()` and sits blocked until the single consumer rank finishes (or times out) this read pass.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "`_summarise` runs unconditionally (no budget/time check) whenever the index pass didn't miss, looping `for _pass in range(STATISTICS_READS)` and re-reading the exact same `path_for(..., \"statistics\", ...)` file 8 times with plain `read_staged` calls, while all other ranks are already parked at the end-of-unit `barrier.wait()`, stalled until the consumer finishes this unbounded read loop before the next unit's `_emit` can start.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.1115962,
+  "duration_ms": 100847,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3722,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3722,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1115962,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 9648,
+      "provider": "firstParty",
+      "thinkingTokens": 9159,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "index",
+    "statistics"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s3/rename.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3722,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 9648,
+    "thinking": 9159
+  }
+}

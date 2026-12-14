@@ -1,0 +1,72 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:13:26Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "manifest(workdir, round_index, placing) embeds the round index in the filename ('m%d' % round_index), so each of the 200 rounds reads a distinct file exactly once, and the barrier.wait() placed immediately after the timed _read_staged call holds every rank until the slowest rank finishes that round's manifest read before anyone continues.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "sidecar(workdir, rank, index, placing) has no round argument, so the same per-rank sidecar files are reread once per round inside the 'for r in range(cell.rounds)' loop (200 times), and the next round's barrier.wait() at the top of the loop holds every rank until all ranks finish their current-round sidecar reads.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "shard(workdir, rank, index) also has no round argument, so the same per-rank shard files are reread once per round for all 200 rounds, and the subsequent barrier.wait() that opens each new round forces every rank to wait until the slowest rank's shard reads from the prior round complete.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.1035402,
+  "duration_ms": 81239,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4118,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4118,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1035402,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 8684,
+      "provider": "firstParty",
+      "thinkingTokens": 7705,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "shard",
+    "sidecar",
+    "manifest"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s1/comprehension.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4118,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 8684,
+    "thinking": 7705
+  }
+}

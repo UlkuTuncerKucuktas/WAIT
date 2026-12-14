@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:16:02Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read by the separate _prefetch worker process into a bounded queue (PREFETCH_DEPTH) while the main loop is busy with probe.sleep_seconds(compute_s), so the read work is overlapped with compute rather than stalling the rank; each tile file (path_for(...,'tiles',i,...)) is read exactly once by read_staged in the single pass over range(items).",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "in measure(), probe.read_staged(path_for(...,'masks',i,...)) is called synchronously in the main loop before probe.sleep_seconds(compute_s), so the (single, one-process) rank stops and waits for each mask read to finish before it can proceed to compute; since the job runs as one process there are no other ranks to couple, and each mask file is read exactly once.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.033044199999999996,
+  "duration_ms": 21523,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2784,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2784,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.033044199999999996,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2168,
+      "provider": "firstParty",
+      "thinkingTokens": 1727,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/comprehension.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2784,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2168,
+    "thinking": 1727
+  }
+}

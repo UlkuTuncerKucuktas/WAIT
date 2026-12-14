@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:24:20Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "forcing",
+      "reason": "The read of forcing_path(...) by rank 0 is bracketed by barrier.wait() before and barrier.wait() after, so every other rank sits at the second barrier until rank 0's read of that step's forcing file completes, and each per-step file is opened/read exactly once by rank 0 in the 'for t in range(cell.steps)' loop.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "chunk",
+      "reason": "Each chunk file is read exactly once inside Prefetcher._run's 'for i, p in enumerate(self.paths)' loop on a background thread that runs concurrently with the main thread's barrier/forcing/compute work (pf.take(i) only blocks the owning rank if the prefetch has fallen behind, and other ranks are independently progressing their own loop iterations meanwhile), so no other rank is held up by one rank's chunk read.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.05710219999999999,
+  "duration_ms": 34172,
+  "git_rev": "ceea86f",
+  "launch": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16 WAIT_S6_HASHES=64",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 5756,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 5756,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.05710219999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 3385,
+      "provider": "firstParty",
+      "thinkingTokens": 2936,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "chunk",
+    "forcing"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s6_forcing.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 5756,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 3385,
+    "thinking": 2936
+  }
+}

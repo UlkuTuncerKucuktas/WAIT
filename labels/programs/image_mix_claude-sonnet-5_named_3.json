@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:23:51Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "train_images",
+      "reason": "The train DataLoader uses num_workers=6 with prefetch_factor=8, so image files are fetched/decoded by background worker processes while the main rank computes forward/backward on the previous batch, and each rank iterates its own DistributedSampler shard independently (no barrier inside the `while True: next(it)` loop) once per epoch across the `for epoch in range(EPOCHS)` loop.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "val_images",
+      "reason": "The validation DataLoader is created with num_workers=0, so each `next(vit)` call inside the eval `while True` loop synchronously loads/decodes the image on the calling rank itself with no overlap, and this happens once per epoch over EPOCHS epochs for that rank's fixed (shuffle=False) shard, with no synchronization across ranks until the later `dist.all_reduce(acc)`.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0530466,
+  "duration_ms": 27500,
+  "git_rev": "ceea86f",
+  "launch": "8 ranks on two nodes, 4 per node, and WAIT_SCALE=8 WAIT_IMG_WORKERS=6 WAIT_IMG_PREFETCH=8 WAIT_IMG_EVAL_SCALE=1.25",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 5799,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 5799,
+      "cacheReadInputTokens": 5513,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0530466,
+      "inputTokens": 4,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2874,
+      "provider": "firstParty",
+      "thinkingTokens": 2034,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "val_images",
+    "train_images"
+  ],
+  "num_turns": 3,
+  "response_model": "claude-sonnet-5",
+  "source": "programs/image_pipeline/train_multi.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 5799,
+    "cache_read_input": 5513,
+    "input": 4,
+    "output": 2874,
+    "thinking": 2034
+  }
+}

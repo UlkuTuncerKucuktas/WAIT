@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:21:22Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume() the consumer reads each index file once and the loop bails out (`if budget_ns and probe.NS() - started > budget_ns: return staged, True`) once the time budget broadcast via `barrier.broadcast(produce[-1]...)` is exceeded, while producers/idle ranks have already reached `barrier.wait()` and sit there until that bounded read finishes or times out.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report() runs `for _pass in range(STATISTICS_READS): for p in range(PRODUCERS): for i in range(per_producer(cell)): probe.read_staged(path_for(...,'statistics',...))` with no time cutoff, re-reading each statistics file 8 times, and only executes after a successful _consume; since every other rank is already waiting at the trailing `barrier.wait()`, they are stuck for however long these unbounded passes take.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.1303802,
+  "duration_ms": 119851,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3658,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3658,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1303802,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 11552,
+      "provider": "firstParty",
+      "thinkingTokens": 11084,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "statistics",
+    "index"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s3/flattened.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3658,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 11552,
+    "thinking": 11084
+  }
+}

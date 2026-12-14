@@ -1,0 +1,72 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:16:35Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "The manifest read is wrapped tightly between two barrier.wait() calls (one right before _timed_get(manifest(...)), one right after), so every rank must finish its own read of the same shared m%d file before the whole cohort can pass the second barrier, which is exactly what release_ns/ranks_near_max then measure; there is no deadline check, and since manifest(workdir, r, layout_plan) returns a distinct 'm%d'%r path each of the cell.rounds iterations, any single file is touched only once per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "Each sidecar read is a plain synchronous _get() call in 'for i in range(sidecars_per_rank(cell)): _get(sidecar(workdir, me, i, layout_plan), SIDECAR_BYTES)' with no surrounding barrier isolating that single access, so the rank itself stalls on each pread (blocking) but other ranks are concurrently reading their own distinct per-rank path ('r%d'%rank) rather than being held on this one access (not coupled), there's no timeout logic (no deadline), and because sidecar(...) depends only on rank 'me' and index 'i' (not round r), the same file is re-read once per round across all cell.rounds=200 iterations of the outer loop.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "The shard loop 'for i in range(cell.shards_per_rank): _get(shard(workdir, me, i), SHARD_BYTES)' is likewise an unguarded synchronous read inside the round loop with no inter-rank barrier wrapping it, so the rank itself waits on the pread (blocking) but it is reading its own private 'r%d'%rank path concurrently with other ranks' own shards (not coupled), there is no deadline window, and since shard(workdir, me, i) doesn't depend on the round index r, the same shard file is read once per round for all 200 rounds by that rank.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0931062,
+  "duration_ms": 72154,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4172,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4172,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0931062,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 7619,
+      "provider": "firstParty",
+      "thinkingTokens": 6761,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "manifest",
+    "sidecar",
+    "shard"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s1/rename.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4172,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 7619,
+    "thinking": 6761
+  }
+}

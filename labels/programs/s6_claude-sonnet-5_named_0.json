@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:24:09Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "forcing",
+      "reason": "In measure(), only rank 0 does `_read(forcing_path(...))` between two `barrier.wait()` calls, so every other rank sits idle at the second barrier until rank 0's read finishes, and this happens once per step for all cell.steps (default 200) steps with no time-window check.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 800,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "chunk",
+      "reason": "Each rank's chunks are fetched by its own background `Prefetcher` thread while the main loop does `barrier.wait()`/`compute(n_hash)`, so the read is overlapped with computation and only that rank's own `pf.take(i)` is involved (no barrier tied to the chunk read itself), with one take() per chunk for chunks_per_rank(cell)=50MiB//64KiB=800 chunks per rank and no deadline logic.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0486462,
+  "duration_ms": 24590,
+  "git_rev": "ceea86f",
+  "launch": "16 ranks on two nodes, 8 per node, and WAIT_SCALE=16 WAIT_S6_HASHES=64",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 5757,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 5757,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0486462,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2539,
+      "provider": "firstParty",
+      "thinkingTokens": 2106,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "forcing",
+    "chunk"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s6_forcing.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 5757,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2539,
+    "thinking": 2106
+  }
+}

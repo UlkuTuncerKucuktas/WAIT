@@ -1,0 +1,72 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:07:13Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Every rank is held at `barrier.wait()` immediately before and after `_read_staged(manifest(workdir, r, placing), MANIFEST_BYTES)` on the same rank-independent path `m%d`, so the whole job waits on that one file's open/fstat/pread; each round uses a distinct manifest, so a given rank touches a given manifest file exactly once.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "`_read(sidecar(workdir, me, i, placing), SIDECAR_BYTES)` is a synchronous read of the rank's own path (`r%d`) after the barrier, with no barrier between it and the next round, so only the reading rank waits while peers do their own reads, and each of its sidecar files is re-read once per round for `cell.rounds` = 200 rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "`_read(shard(workdir, me, i), SHARD_BYTES)` is likewise a blocking per-rank read of a private `shards/r%d/s%d` file outside any barrier-guarded window, repeated once per file in each of the 200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.06420300000000001,
+  "duration_ms": 11471,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 4047,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4047,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.06420300000000001,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 926,
+      "provider": "firstParty",
+      "thinkingTokens": 383,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "manifest",
+    "sidecar",
+    "shard"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "source": "wait/experiments/s1_barrier.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4047,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 926,
+    "thinking": 383
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:18:17Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "In measure(), `probe.read_staged(path_for(workdir, \"tiles\", i, placing), ITEM_BYTES)` runs synchronously in the loop and its result is awaited (time captured into `waits`) before `probe.sleep_seconds(compute_s)` runs; the `_prefetch` helper that would overlap tile reads with compute via the multiprocessing queue is defined but never called from `measure`, so the read is not hidden. The job runs as a single process, so no other rank exists to be held at a barrier while this read happens, and each per-index tile file (`path_for(..., i, ...)`) is opened/read exactly once by that one call. There is no time-window check (only a fixed `compute_s` sleep), so there is no deadline.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "`staged.append(probe.read_staged(path_for(workdir, \"masks\", i, placing), ITEM_BYTES))` executes right after the tiles read and before `probe.sleep_seconds(compute_s)`, with its duration explicitly captured as `gated` (the 'gated_total' stall) \u2014 the sole process waits on it before proceeding, so it's blocking, not overlapped. As with tiles, the job is single-process, so no other rank is parked waiting on this access; it only blocks the one rank making the call. Each per-index mask file is opened and read exactly once via this single `read_staged` call per index, and nothing in the code enforces a completion-by time window, so no deadline applies.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.04529420000000001,
+  "duration_ms": 34143,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2759,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2759,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.04529420000000001,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 3403,
+      "provider": "firstParty",
+      "thinkingTokens": 2736,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/sync.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2759,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 3403,
+    "thinking": 2736
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:19:22Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume, each rank's read of an index file is checked against `budget_ns` (broadcast from the producer's measured write time) via `if budget_ns and probe.NS() - started > budget_ns: return staged, True`, so remaining reads are abandoned (work lost) if they don't finish in that window, and every other rank is held at the subsequent `barrier.wait()` until this finishes, coupling all ranks to this single pass of reads.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report has no time budget and simply loops `for _pass in range(STATISTICS_READS)` calling probe.read_staged on the same per-unit statistics files 8 times, while every other rank sits at the shared `barrier.wait()` right after this call, so all ranks wait for these synchronous, undeadlined reads to finish.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.1005982,
+  "duration_ms": 89345,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3650,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3650,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1005982,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 8577,
+      "provider": "firstParty",
+      "thinkingTokens": 8139,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "statistics",
+    "index"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s3/comprehension.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3650,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 8577,
+    "thinking": 8139
+  }
+}

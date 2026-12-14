@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:09:23Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Each tiles file is read once via probe.read_staged inside the separate _prefetch worker process (one call per i in range(items)), which runs concurrently with the main rank's mask-read/compute loop and only hands results through a bounded queue, so the read is overlapped with that rank's own compute/mask work rather than stopping it, and since the job is a single-process/single-rank job this background process doesn't hold any other rank, nor is any deadline enforced.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In measure(), the single rank's loop directly calls probe.read_staged on the masks path (staged.append(...)) right after queue.get(), measuring gated time before it proceeds to sleep for compute_s, so the rank stops and waits on that read each of the once-per-item accesses, with no time-window check and, since the job has only one rank/process, no other rank is involved in or held by this access.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0456182,
+  "duration_ms": 36159,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2785,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2785,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0456182,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 3425,
+      "provider": "firstParty",
+      "thinkingTokens": 2965,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "masks",
+    "tiles"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s2_hidden.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2785,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 3425,
+    "thinking": 2965
+  }
+}

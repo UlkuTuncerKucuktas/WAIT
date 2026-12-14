@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:23:31Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "train_images",
+      "reason": "DataLoader(train, ..., num_workers=WORKERS, prefetch_factor=PREFETCH, worker_init_fn=worker_init) runs 6 background worker processes that prefetch up to 8 batches ahead while the main loop does opt.zero_grad()/backward()/opt.step() on the previous batch, so image reads for the next batch overlap with compute and `wait_s` (time blocked in next(it)) is only the residual stall, not a hard per-access wait; each rank's DistributedSampler-assigned subset of train images is iterated once per epoch inside `for epoch in range(EPOCHS)`, giving EPOCHS=5 passes.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "val_images",
+      "reason": "vloader = DataLoader(val, ..., num_workers=0) has no worker processes, so each `next(vit)` call inside `with torch.no_grad(): ... while True:` reads and decodes the image synchronously in the calling rank, which stops and waits (load_s accumulates the full read time) before it can run model(x); since vs=DistributedSampler(val, shuffle=False) gives each rank the same fixed subset every time, and the eval section runs once per `for epoch in range(EPOCHS)` iteration, each rank reads its val images EPOCHS=5 times, with no synchronization point coupling other ranks during the read (they are concurrently doing their own train/eval loop) and no time-window enforcement around the read.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0512082,
+  "duration_ms": 38137,
+  "git_rev": "ceea86f",
+  "launch": "8 ranks on two nodes, 4 per node, and WAIT_SCALE=8 WAIT_IMG_WORKERS=6 WAIT_IMG_PREFETCH=8 WAIT_IMG_EVAL_SCALE=1.25",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3270,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3270,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0512082,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 3790,
+      "provider": "firstParty",
+      "thinkingTokens": 3141,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "train_images",
+    "val_images"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "programs/image_pipeline/train_multi.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3270,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 3790,
+    "thinking": 3141
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:08:23Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In the main loop each item's mask is read inline via `probe.read_staged(path_for(workdir, \"masks\", i, placing))` before `probe.sleep_seconds(compute_s)`, so the single rank stops on that one read of file `i` (once per file) with no other ranks held at a barrier.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Each tile file is read exactly once by the separate `_prefetch` process started with `worker.start()` and handed over through the bounded `multiprocessing.Queue`, so the read overlaps the main loop's compute sleep rather than stopping the job, and the single-process launch means no other rank is synchronised on it.",
+      "regime": "hidden"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.044258000000000006,
+  "duration_ms": 9030,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 2720,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2720,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.044258000000000006,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 659,
+      "provider": "firstParty",
+      "thinkingTokens": 308,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "masks",
+    "tiles"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "source": "wait/experiments/s2_hidden.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2720,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 659,
+    "thinking": 308
+  }
+}

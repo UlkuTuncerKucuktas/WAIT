@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:20:58Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume the read loop checks 'if budget_ns and probe.NS() - started > budget_ns: return staged, True', so each index file is read exactly once per unit but the whole pass must finish inside the broadcast budget_ns window or the remaining entries are dropped (missed=True); every rank (producer, consumer, idle) then waits at the trailing barrier.wait() for the consumer to finish this pass before any rank proceeds to the next unit, so all ranks are coupled to this single access.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report only runs when the index read didn't miss its deadline, and then unconditionally loops 'for _pass in range(STATISTICS_READS)' (STATISTICS_READS=8) doing _stat_entry on the same file set with no time check at all, so the consumer rank simply stops and waits through 8 synchronous reads of each statistics file; as with index, the shared barrier.wait() after the loop body holds every other rank until the consumer's full _report completes, coupling all ranks to it.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0801262,
+  "duration_ms": 66274,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3742,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3742,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0801262,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 6493,
+      "provider": "firstParty",
+      "thinkingTokens": 5983,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "index",
+    "statistics"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s3/helper2.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3742,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 6493,
+    "thinking": 5983
+  }
+}

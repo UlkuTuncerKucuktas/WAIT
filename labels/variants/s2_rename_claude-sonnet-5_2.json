@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:17:43Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read by the separate `_producer_loop` process via `probe.read_staged(path_for(workdir,\"tiles\",...))` and pushed through a bounded `multiprocessing.Queue(maxsize=PREFETCH_DEPTH)`, so the read is prefetched ahead of the consumer's `q.get()` and overlaps with the main loop's compute (`probe.sleep_seconds(compute_s)`) rather than stalling it; the job runs as a single rank, so whichever rank touches the file is trivially 'all' ranks, no deadline/timeout governs the prefetch, and each tile file (indexed by `i`) is read exactly once in `read_staged`.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "masks are read synchronously in the main loop via `timings.append(probe.read_staged(path_for(workdir,\"masks\",i,...), ITEM_BYTES))` before `probe.sleep_seconds(compute_s)` runs, and the elapsed time is explicitly captured as `gated` stall (`masks_stall_ns`/`masks_stall_share`), showing the rank halts on this access before it can proceed; with only one rank in the job this access trivially blocks 'all' ranks, there is no time-window/loss semantics (no deadline), and each masks file at index `i` is read exactly once per rank.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.031928200000000004,
+  "duration_ms": 20400,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2835,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2835,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.031928200000000004,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 2036,
+      "provider": "firstParty",
+      "thinkingTokens": 1416,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "agent/variants/s2/rename.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2835,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 2036,
+    "thinking": 1416
+  }
+}

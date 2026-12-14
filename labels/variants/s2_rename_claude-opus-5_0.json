@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:17:22Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read only by `_producer_loop` in a separate `multiprocessing.Process` that runs ahead of the main loop through a `Queue(maxsize=PREFETCH_DEPTH)`, so the read is overlapped with the `probe.sleep_seconds(compute_s)` compute, and with one process and no collective barrier it blocks nobody else; each item path is read once per `measure()` call, repeated `repeats = 5` times.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 5,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "the main loop calls `probe.read_staged(path_for(..., \"masks\", i, ...))` inline and times it as `gated`/`masks_stall_ns` before it can advance to the next item, so that rank waits on it, and since the job is one process there is no synchronisation point holding other ranks; each mask file is read once per `measure()`, over `repeats = 5` repetitions.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.052303,
+  "duration_ms": 12083,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-opus-5",
+  "model_usage": {
+    "claude-opus-5": {
+      "cacheCreationEphemeral1hInputTokens": 2767,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2767,
+      "cacheReadInputTokens": 1146,
+      "canonicalModel": "claude-opus-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.052303,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 962,
+      "provider": "firstParty",
+      "thinkingTokens": 532,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-opus-5",
+  "source": "agent/variants/s2/rename.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2767,
+    "cache_read_input": 1146,
+    "input": 2,
+    "output": 962,
+    "thinking": 532
+  }
+}

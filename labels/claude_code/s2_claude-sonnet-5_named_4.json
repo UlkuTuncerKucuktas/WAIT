@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:09:51Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Tiles are read inside the separate _prefetch worker process via probe.read_staged, running concurrently with the main loop's probe.sleep_seconds(compute_s) and mask reads, with a depth-8 queue buffering results, so the tile read overlaps computation instead of stopping the rank (queue.get() only waits on the prefetcher's pace, not directly on the file access).",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "probe.read_staged on the mask path is called synchronously in measure()'s main loop and timed as gated/masks_stall_ns immediately before probe.sleep_seconds(compute_s), so the single process halts on that read before it can proceed, and since the job is launched with one process this stall is a stall of the whole job.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.0671862,
+  "duration_ms": 61044,
+  "git_rev": "ceea86f",
+  "launch": "one process, and WAIT_SCALE=1",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 2787,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 2787,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.0671862,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 5581,
+      "provider": "firstParty",
+      "thinkingTokens": 5164,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "tiles",
+    "masks"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s2_hidden.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 2787,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 5581,
+    "thinking": 5164
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-12-14T13:14:42Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume reads each class_a path exactly once via probe.read_staged, but checks `if budget_ns and probe.NS() - started > budget_ns: return staged, True` on every iteration, so any file not yet read when the broadcasted per-unit budget_ns (derived from producer timing) expires is simply never read and counted in `dropped` -- a hard time window or the data is lost; because the producer writes in _emit and the consumer reads later in _consume on different ranks, each access only stalls the rank performing it (couples_all_ranks is false) rather than the whole job.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report reads the same class_b path CLASS_B_READS (=8) times in its `for _pass in range(CLASS_B_READS)` loop with plain probe.read_staged calls and no timing check at all, so the consumer rank simply stops and waits on each of the 8 opens/preads in turn with no window to miss; since the producer wrote it earlier in _emit and only the consumer rank performs these repeated reads (with other ranks not tied to this specific access, per the writer/reader-on-different-ranks rule), couples_all_ranks is false.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.18844820000000004,
+  "duration_ms": 185787,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3670,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3670,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.18844820000000004,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 17354,
+      "provider": "firstParty",
+      "thinkingTokens": 16799,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "index",
+    "statistics"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s3_deadline.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3670,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 17354,
+    "thinking": 16799
+  }
+}

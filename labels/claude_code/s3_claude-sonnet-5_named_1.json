@@ -1,0 +1,63 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-12-14T13:11:39Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In `_consume` each index file for a unit is read exactly once via `read_staged` inside the single pass over producers/indices, but the loop aborts early with `return staged, True` once `probe.NS() - started > budget_ns` (the budget broadcast from the producer's timing), so the remaining reads for that unit are dropped/lost if the window is missed -- only the consumer rank performs and waits on this read while producers are off doing their own `_emit` writes.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "`_report` runs `for _pass in range(STATISTICS_READS)` and re-reads the *same* file path (`path_for(..., \"statistics\", ...)`) on every one of the 8 passes with plain `read_staged` calls and no budget check, so the consumer rank simply blocks through all 8 reads of each file in series while producers independently continue their own writes for the next unit.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.10072019999999998,
+  "duration_ms": 90694,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 3658,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 3658,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.10072019999999998,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 8586,
+      "provider": "firstParty",
+      "thinkingTokens": 8125,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "statistics",
+    "index"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s3_deadline.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 3658,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 8586,
+    "thinking": 8125
+  }
+}

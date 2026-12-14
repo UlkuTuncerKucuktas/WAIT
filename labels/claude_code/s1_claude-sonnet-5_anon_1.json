@@ -1,0 +1,72 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-12-14T13:08:31Z",
+  "backend": "claude-code",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "The read is wrapped by `barrier.wait()` before and immediately after `_read_staged(class_a(...))`, so the trailing barrier forces every rank to wait until the slowest rank's class_a read completes (coupling all ranks), and because the path uses `\"m%d\" % round_index` with `placing[\"class_as\"]`==`placing[\"rounds\"]` files created in prepare(), each round's file is distinct, so any single file is read exactly once by a rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The `for i in range(class_cs_per_rank(cell)): _read(class_c(workdir, me, i, placing))` loop has no barrier call, so it only blocks the issuing rank while others run their own loop independently (couples_all_ranks=false); since `class_c(...)` doesn't depend on the round index `r`, the same per-rank file set is reopened and reread once per round for all `cell.rounds`=200 rounds, giving 200 accesses to a given file.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "The `for i in range(cell.class_bs_per_rank): _read(class_b(workdir, me, i))` loop likewise has no surrounding barrier, so only the calling rank stalls on each `_read` while other ranks proceed through their own round (couples_all_ranks=false); `class_b(...)` is independent of the round index, so the same fixed set of files is reread every round across all 200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "claude_code_version": "2.1.346 (Claude Code)",
+  "cost_usd": 0.08008219999999999,
+  "duration_ms": 60101,
+  "git_rev": "ceea86f",
+  "launch": "32 ranks on two nodes, 16 per node, and WAIT_SCALE=32",
+  "model": "claude-sonnet-5",
+  "model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 4131,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationInputTokens": 4131,
+      "cacheReadInputTokens": 1121,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.08008219999999999,
+      "inputTokens": 2,
+      "maxOutputTokens": 64000,
+      "outputTokens": 6333,
+      "provider": "firstParty",
+      "thinkingTokens": 5632,
+      "webSearchRequests": 0
+    }
+  },
+  "names_sent": [
+    "shard",
+    "sidecar",
+    "manifest"
+  ],
+  "num_turns": 2,
+  "response_model": "claude-sonnet-5",
+  "source": "wait/experiments/s1_barrier.py",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "usage": {
+    "cache_creation_input": 4131,
+    "cache_read_input": 1121,
+    "input": 2,
+    "output": 6333,
+    "thinking": 5632
+  }
+}
