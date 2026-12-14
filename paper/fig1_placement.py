@@ -72,7 +72,7 @@ top, bot = 2.75, 5.45
 rect(DX0, top, DX1 - DX0, bot - top, TIER_PALE["disk"])
 text((DX0 + DX1) / 2, top + .14, "Site default", "bold", TIER["disk"], ha="center")
 text((DX0 + DX1) / 2, top + .36, "disk or flash", color=TIER["disk"], ha="center")
-mid = 4.74
+mid = 4.5
 rect(TX0, top, TX1 - TX0, mid - top - .04, TIER_PALE["DoM"])
 text((TX0 + TX1) / 2, top + .14, "DoM, budget", "bold", TIER["DoM"], ha="center")
 rect(TX0, mid + .04, TX1 - TX0, bot - mid - .04, TIER_PALE["flash"])
@@ -93,23 +93,23 @@ def to_disk(y, word, example):
 
 
 def to_fast(y, word, example, ty, color):
-    arrow(SX1, y, TX0 - .02, y, color)
-    text((SX1 + TX0) / 2, y - .13, word, color=color, ha="center")
+    arrow(SX1, y, TX0 - .02, ty, color)
+    text((SX1 + TX0) / 2, (y + ty) / 2 - .13, word, color=color, ha="center")
     text((TX0 + TX1) / 2, ty, example, ha="center")
 
 
-ys = [3.42, 3.8, 4.18, 4.56, 5.2]
+ys = [3.45, 3.85, 4.25, 4.95]
 box(ys[0], "Read hidden by compute?")
 to_disk(ys[0], "yes", "chunks,\ntiles")
 for a, b in zip(ys, ys[1:]):
     arrow(SC, a + BH / 2, SC, b - BH / 2)
-box(ys[1], "Under a deadline? Then first")
+box(ys[1], "Under a deadline? Smallest first")
+to_fast(ys[1], "yes", "index", ys[1], TIER["DoM"])
 box(ys[2], "Others: (type, tier) pairs by score (d)")
-box(ys[3], "DoM pair, ≤ 112 KiB, space left?")
-to_fast(ys[3], "yes", "index,\nmanifests", ys[3], TIER["DoM"])
-box(ys[4], "Flash pair, space left?")
-to_fast(ys[4], "yes", "forcing files", ys[4], "#3D7DB3")
-to_disk(ys[4], "no", "sidecars")
+box(ys[3], "Space left on the pair's tier?")
+to_fast(ys[3], "", "manifests", 4.2, TIER["DoM"])
+to_fast(ys[3], "yes", "forcing files", 5.1, "#3D7DB3")
+to_disk(ys[3], "no", "sidecars")
 
 # (d) how the score is estimated
 line(LX, 5.58, RX, 5.58, RULE, .55)
