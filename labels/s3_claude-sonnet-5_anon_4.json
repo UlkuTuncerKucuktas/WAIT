@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:11:35Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume, each class_a read is checked against budget_ns ('if budget_ns and probe.NS() - started > budget_ns: return staged, True'), so the read must finish inside the broadcasted time window or be dropped, and because the producers skip straight to the shared barrier.wait() after broadcasting, every rank sits idle at that barrier until the single consumer rank finishes its one pass of budgeted reads over each file.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report has no budget/time check and simply loops 'for _pass in range(CLASS_B_READS): ... probe.read_staged(path_for(...))', re-reading each file CLASS_B_READS=8 times on the same consumer rank, while the producers have already called barrier.wait() and so are stalled until this reporting pass completes, making the access blocking and rank-coupling but without any deadline.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3966,
+    "output": 7345
+  }
+}

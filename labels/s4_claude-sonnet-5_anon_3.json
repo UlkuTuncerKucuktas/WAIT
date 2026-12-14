@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:12:00Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged explicitly calls os.fsync before close, so the writing rank stalls until the data is durable while other ranks proceed with their own tasks between barriers.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered only calls os.write/close with no fsync, so the write is left in the page cache and the rank moves on to the next task without waiting for durability, while other ranks are doing their own writes concurrently.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3245,
+    "output": 736
+  }
+}

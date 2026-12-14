@@ -1,0 +1,41 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:33Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "In measure() the manifest read is sandwiched between two barrier.wait() calls (barrier.wait(); _read_staged(manifest(...)); barrier.wait()), so every rank is held at the barrier until the slowest rank's manifest read finishes, and since manifest(workdir, r, placing) encodes the round index r into the filename, a given manifest file is opened only once per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The per-round sidecar loop (for i in range(sidecars_per_rank(cell)): _read(sidecar(...))) runs after the round's second barrier.wait() with no further barrier until the next round's first barrier.wait(), so while one rank blocks on its own os.pread via _read(), the other ranks are doing their own sidecar/shard work rather than waiting on this access; because sidecar(workdir, me, i, placing) only depends on rank and index (not round r), the same file is re-opened and read once every round, giving ROUNDS=200 accesses per file.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Like sidecars, shard reads (for i in range(cell.shards_per_rank): _read(shard(workdir, me, i), SHARD_BYTES)) occur after the round barrier with no synchronisation point gating this specific access, so only the accessing rank blocks on its os.pread while others proceed independently; shard(workdir, rank, index) does not depend on the round, so each shard file is reopened and read once per round across all ROUNDS=200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4412,
+    "output": 4069
+  }
+}

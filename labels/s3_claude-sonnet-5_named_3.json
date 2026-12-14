@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:53Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume checks 'if budget_ns and probe.NS() - started > budget_ns: return staged, True', aborting and marking the unit's index reads as dropped if they don't finish inside the producer-broadcast time budget, and each producer's file (path_for(..,p,i,..)) is read exactly once per unit by the consumer rank while the writing producer is a different rank so neither waits on the other's own access.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report loops 'for _pass in range(STATISTICS_READS): ... probe.read_staged(path_for(...))' re-reading the same statistics file path 8 times with no time check, and the consumer rank simply waits for each read_staged call to return before the next, while the producer rank that wrote the file earlier is a different rank and isn't waiting on these reads.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3954,
+    "output": 9545
+  }
+}

@@ -1,0 +1,6 @@
+arm,tier,open_ns,fstat_ns,read_ns,total_ns,ost_bulk_rpcs
+floor,shm,3446,2964,17249,25910,0
+right,dom,412395,25260,35038,512024,0
+right,ost,321558,302304,653324,1313103,100
+wrong,dom,105782,10262,16602,145280,0
+wrong,ost,185335,17932,22700,274585,0

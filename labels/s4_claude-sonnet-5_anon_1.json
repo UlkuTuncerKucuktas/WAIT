@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:12:02Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged() performs os.fsync() after each write, so the issuing rank stalls until the data is durable while other ranks, which are past their own barrier.wait(), continue their own task loops independently.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered() only opens, writes, and closes the file with no fsync or wait, so the write is buffered and overlapped with the rank's ongoing task loop rather than blocking it.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3245,
+    "output": 1021
+  }
+}

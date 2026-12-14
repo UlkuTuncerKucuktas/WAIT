@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:52Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "The _prefetch worker process reads each tile file with probe.read_staged and pushes to a queue while the main loop proceeds independently, so the read is overlapped with the main loop's work rather than stalling it.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In measure(), the main loop calls probe.read_staged on the masks file directly in its iteration and records gated time before sleeping, meaning the main rank stops and waits for that read to finish while the worker process continues unaffected.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3098,
+    "output": 1241
+  }
+}

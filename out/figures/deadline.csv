@@ -1,0 +1,5 @@
+arm,repeats,drop_rate,drop_spread,consume_ms,budget_ms
+default,7,0.975,0.1,32.089612,31.588972
+heuristic,7,0.975,0.05,32.335118,31.64832
+size,7,0.95,0.15,28.251394,27.869727
+wait,7,0.0,0.0,21.905718,30.52251

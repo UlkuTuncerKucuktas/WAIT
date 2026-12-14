@@ -1,0 +1,23 @@
+constants.json
+  base_fstat_ns            296243
+  client_cache_bytes       34359738368
+  inline_limit_bytes       114688
+  per_object_fstat_ns      9327
+  saved_ns_by_size         {4096: 616663, 8192: 723918, 12288: 691180, 16384: 680927, 32768: 697169, 65536: 767973, 81920: 744851, 98304: 787691, 114688: 790893}
+  saved_ns_per_access      723918
+  saved_write_ns_by_size   {4096: 218741, 16384: 317913, 65536: 311793}
+  saved_write_ns_per_access 311793
+
+A5 model check:
+
+A4: 0 of 0 cells resolvable against drift
+
+
+Writer and reader on different nodes in every undeclared cell.
+
+Plot-ready series -> out/figures/
+      tier_benefit_by_size.csv 12 rows
+      width_tax.csv          3 rows
+ constants.json | 32 ++++++++++++++++----------------
+ 1 file changed, 16 insertions(+), 16 deletions(-)
+241b77a constants.json refitted from A2 and A6 (job 6448232)

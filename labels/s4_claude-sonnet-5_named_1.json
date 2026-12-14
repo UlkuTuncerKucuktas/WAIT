@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:59Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "Each result file is written via probe.write_staged, which issues os.write then os.fsync before returning, so the issuing rank blocks on its own fsync while other ranks continue their own task loop between barrier.wait() calls, and each (generation,task) maps to a distinct path so a given file is written exactly once.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "Diagnostic files are written with probe.write_buffered, which only does os.write/os.close with no fsync, so the write is absorbed by the page cache and overlaps with subsequent computation rather than forcing the rank to wait for durability, and like results each (generation,task) path is unique so it's written once per rank.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3247,
+    "output": 1710
+  }
+}

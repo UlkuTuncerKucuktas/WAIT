@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:11:57Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged explicitly calls os.fsync before close, so the rank issuing it stalls until the data is durable before moving to the next task, and since each rank writes only its own r%d directory no other rank is held up by this call.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered only calls os.write and os.close with no fsync, so the data is simply handed to the page cache and the rank proceeds without waiting for it to reach disk, overlapping with the next task's work.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3245,
+    "output": 680
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:29Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each manifest file is per-round (path encodes round_index), read once via _read_staged which is immediately followed by barrier.wait(), so every other rank sits at that barrier until the slowest rank's single manifest read completes, and a new manifest file is used each of the 200 rounds so the same file is never re-read.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "sidecar(workdir, me, i, placing) paths depend only on rank and index (not round), so the same 10 sidecar files per rank are re-opened and read with _read() once per round for all 200 rounds by the calling rank; the os.pread call blocks that rank alone since no barrier.wait() follows until the next round's top, during which other ranks are doing their own sidecar/shard reads rather than waiting at a sync point.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "shard(workdir, rank, index) paths are independent of round index, so the same shards_per_rank files are reopened and read via _read() in every one of the 200 rounds by the owning rank, and like the sidecar loop this happens after barrier B with no intervening barrier, so only the accessing rank blocks while others proceed with their own reads.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4412,
+    "output": 3515
+  }
+}

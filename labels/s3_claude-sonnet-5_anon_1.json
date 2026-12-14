@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:11:51Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume aborts the read loop and returns 'missed=True' as soon as 'probe.NS() - started > budget_ns', so each class_a file must be read within the broadcasted budget_ns window or the data is dropped, and since producer/idle ranks go straight to the trailing 'barrier.wait()' after their own work, they sit idle until this bounded read finishes.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "'_report' loops 'for _pass in range(CLASS_B_READS)' re-reading the exact same per_producer file paths with no time budget at all, and because this call happens inside the same 'if mine == \"consumer\"' block right before the shared 'barrier.wait()', every producer and idle rank is already parked at that barrier doing nothing while the consumer grinds through all 8 passes.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3966,
+    "output": 9307
+  }
+}

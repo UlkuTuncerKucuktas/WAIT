@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:51Z",
+  "classes": [
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read in the separate _prefetch worker process via read_staged in a loop over cell.items, pushed through a bounded queue.put, so the reads proceed concurrently with the main process's masks reads and compute_s sleep and no rank actually stalls on them unless the queue empties.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "in measure(), the main loop calls probe.read_staged on the masks path synchronously (staged.append(...)) before doing probe.sleep_seconds(compute_s), so the issuing process waits for each masks read to finish before proceeding, for each of cell.items iterations, while no other rank is forced to wait on it.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3098,
+    "output": 1268
+  }
+}

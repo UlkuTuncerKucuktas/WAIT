@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:53Z",
+  "classes": [
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read by a separate _prefetch process into a queue while the main loop runs probe.sleep_seconds(compute_s) and does its own masks read, so the tile reads overlap with that rank's compute rather than blocking it outright, and only the queue.get() stall (not a cross-rank sync) is incurred.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 300,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "each iteration of the measure loop calls probe.read_staged on the masks file synchronously and only proceeds to sleep_seconds(compute_s) after it returns, so the rank stalls on every masks read (gated.append(probe.NS()-t1)) while other ranks run their own independent measure() loops unaffected.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3098,
+    "output": 1221
+  }
+}

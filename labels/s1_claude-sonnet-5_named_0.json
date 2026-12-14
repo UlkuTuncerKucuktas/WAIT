@@ -1,0 +1,41 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:32Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round's manifest read is bracketed tightly by two barrier.wait() calls and timed via _read_staged, so the slowest rank's read delays every rank at the following barrier (captured by barrier_release_ns), and since the path embeds round_index each round reads a distinct manifest file exactly once.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The per-rank sidecar loop runs after the round's second barrier.wait() with no further synchronization until the next round's barrier, so each rank's os.pread blocks only that rank, and because the sidecar path depends only on rank and index (not round), the same file is re-read once in each of the ROUNDS=200 rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Like sidecars, shard reads occur in the per-rank loop after the barrier with no subsequent synchronization point for that access, so only the accessing rank waits, and since shard(workdir, rank, index) is round-independent the same shard file is read once per round across all 200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4412,
+    "output": 4059
+  }
+}

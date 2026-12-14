@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:11:30Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "The consumer's read in _consume is bounded by a per-unit budget_ns derived from barrier.broadcast(), aborting with 'missed=True' if 'probe.NS() - started > budget_ns', so each read must finish inside a hard deadline; producers and idle ranks have already reached barrier.wait() after their broadcast call, so they sit blocked at that sync point for the whole duration of the consumer's read, coupling all ranks; each specific file is read exactly once per unit inside the single pass of the _consume loop.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report performs 'for _pass in range(CLASS_B_READS): ... read_staged(...)' with no time check at all, so the consumer rank simply blocks synchronously through all 8 passes before reaching barrier.wait(), while producers/idle ranks are already waiting at that same barrier, coupling every rank to the completion of these reads; each file is therefore read 8 times by the same consumer rank per unit.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3966,
+    "output": 7345
+  }
+}

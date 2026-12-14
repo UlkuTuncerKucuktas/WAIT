@@ -1,0 +1,41 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:35Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round's manifest read is bracketed by barrier.wait() calls (barrier.wait() before and after the _read_staged call), so every rank must finish its manifest read before any rank can proceed to the next barrier, coupling all ranks on this single per-round, uniquely-named file (m%d) which is read exactly once per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The inner loop 'for i in range(sidecars_per_rank(cell)): _read(sidecar(...))' runs with no barrier around it, so each rank blocks only on its own os.pread calls while other ranks proceed independently, and since this same per-rank sidecar file is read once every round for ROUNDS=200 rounds, a single rank accesses a single sidecar file 200 times.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Like the sidecar loop, 'for i in range(cell.shards_per_rank): _read(shard(...))' has no surrounding barrier, so only the issuing rank blocks on its os.pread, and because the same shard files (created once in prepare) are re-read every round for ROUNDS=200 rounds, a single rank accesses a single shard file 200 times.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4412,
+    "output": 4303
+  }
+}

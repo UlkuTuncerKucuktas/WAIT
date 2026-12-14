@@ -1,0 +1,2 @@
+writer=barbun7 readers=barbun22,barbun23 x 1 module=wait.experiments.s2_hidden
+reaped 0 orphaned workdirs

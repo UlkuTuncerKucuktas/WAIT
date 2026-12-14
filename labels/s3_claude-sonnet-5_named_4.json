@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:12:04Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume reads each index file once but aborts early if elapsed time exceeds the budget_ns broadcast from the producer, marking the unit 'dropped' when the deadline is missed, so the read must finish inside a time window.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report loops STATISTICS_READS=8 times over the same per-unit statistics file paths with no time check, so the consumer rank simply calls read_staged and waits synchronously for each of the 8 reads, while producers and idle ranks are not forced to wait on this specific access (writer and reader are different ranks).",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3954,
+    "output": 10625
+  }
+}

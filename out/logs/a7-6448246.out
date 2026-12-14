@@ -1,0 +1,3 @@
+writer=barbun7 readers=barbun22,barbun23 x 32 module=wait.experiments.a7_concurrency
+srun: warning: can't honor --ntasks-per-node set to 20 which doesn't match the requested tasks 32 with the number of requested nodes 2. Ignoring --ntasks-per-node.
+reaped 0 orphaned workdirs

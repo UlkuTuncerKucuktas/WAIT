@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:51Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read by a separate worker process (_prefetch) that stages PREFETCH_DEPTH items ahead into a queue while the main loop sleeeps for compute_s and reads masks, so the read latency is overlapped with computation and only the issuing rank's own worker is involved.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "each mask is read synchronously in the main loop via probe.read_staged(...) before the rank proceeds to sleep_seconds(compute_s), so the rank stalls on its own read (gated_total) while other ranks are unaffected.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3098,
+    "output": 1224
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:12:06Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged() calls os.fsync() before returning, so the issuing rank waits for the result file write to be durable before moving to the next task; other ranks are concurrently running their own write loops between barrier.wait() calls, not waiting on this rank's fsync, and each rank performs generations*tasks_per_rank=4*50=200 such writes.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered() only calls os.write()+os.close() with no fsync, so the data can be flushed to storage asynchronously while the rank proceeds to the next task/generation's computation, and since the barrier.wait() calls bracket whole generations rather than individual writes, no other rank is held up by one rank's diagnostic write; each rank performs generations*tasks_per_rank=4*50=200 such writes.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3247,
+    "output": 1495
+  }
+}

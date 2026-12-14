@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:09:45Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In the main loop each iteration calls probe.read_staged on class_a path i and times it as 'gated' stall before probe.sleep_seconds(compute_s), so the rank stops on each of these reads; each of the ITEMS files is read exactly once by that one rank, with no barrier holding other ranks.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "class_b files are read only inside _prefetch running in a separate multiprocessing.Process that fills a bounded queue ahead of the consumer's compute sleep, so the read is overlapped rather than waited on (only queue.get stalls, and no deadline causes work loss); each file is read once by the prefetch worker.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-opus-5",
+  "response_model": "claude-opus-5",
+  "run": 2,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3103,
+    "output": 599
+  }
+}

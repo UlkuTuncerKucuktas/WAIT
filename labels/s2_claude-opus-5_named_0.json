@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:29Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "Tiles are read by the separate `_prefetch` multiprocessing.Process that fills a depth-8 queue while the main loop does `probe.sleep_seconds(compute_s)`, so each tile file is read once (`probe.read_staged(path_for(...,\"tiles\",i,...))`) overlapped with compute rather than waited on.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "In the main loop each iteration stops at `staged.append(probe.read_staged(path_for(workdir,\"masks\",i,placing)))` and times it as `gated`/`masks_stall_ns` before compute can proceed, a single read per mask file affecting only the calling process (no collective barrier exists).",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-opus-5",
+  "response_model": "claude-opus-5",
+  "run": 0,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3098,
+    "output": 436
+  }
+}

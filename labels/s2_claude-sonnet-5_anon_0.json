@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:10:00Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "class_b is read by a separate prefetch worker process that runs _prefetch concurrently with the main loop's probe.sleep_seconds computation, with queue.get() only waiting on the depth-8 buffered queue rather than the raw read, so the read latency is overlapped and hidden, and since it's a distinct worker process the other process (main) is not blocked on this file access; each index i maps to a distinct file path so a given rank reads a given file once.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "class_a is read synchronously in the main measurement loop via probe.read_staged before probe.sleep_seconds(compute_s) runs, so the rank stalls on this access (gated_total accumulates the wait) while only that rank is affected, not the separate prefetch worker process, and since path_for indexes by i each file is read exactly once by that rank.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3103,
+    "output": 1308
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:09:31Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "In measure(), class_a is read inside a barrier.wait()...barrier.wait() pair (sync before and after _read_staged), so every rank is held at the second barrier until the slowest rank's read finishes, coupling all ranks; since class_a(workdir, r, placing) builds a distinct path per round index r, a given file is only ever opened/read once by a rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "The inner loop 'for i in range(cell.class_bs_per_rank): _read(class_b(workdir, me, i), CLASS_B_BYTES)' is a plain synchronous os.open/os.pread/os.close with no barrier around it, so only the calling rank stalls while others proceed with their own loop iterations; because this loop re-reads the same indexed files every one of the ROUNDS=200 iterations of the outer round loop, each file is accessed 200 times by a given rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "Like class_b, the loop 'for i in range(class_cs_per_rank(cell)): _read(class_c(workdir, me, i, placing), CLASS_C_BYTES)' runs with no barrier between iterations or ranks, so it only blocks the issuing rank while others continue independently, but since it executes once per outer round over ROUNDS=200 rounds using the same index i, a single file is accessed 200 times by that rank.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4429,
+    "output": 3530
+  }
+}

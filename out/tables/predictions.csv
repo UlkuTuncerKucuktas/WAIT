@@ -1,0 +1,13 @@
+scenario,point,ranks,metric,unit,scale,predicted_ns,measured_ns,resolved,predicted_over_measured
+s1,4,4,barrier_release_ns,core-s,1000000000.0,493330400,347966020,yes,1.42
+s1,16,16,barrier_release_ns,core-s,1000000000.0,1973321600,885925120,yes,2.23
+s1,32,32,barrier_release_ns,core-s,1000000000.0,3946643200,2200959584,yes,1.79
+s2,0.5,1,phase_ns,core-s,1000000000.0,230391900,231647402,yes,0.99
+s2,2.0,1,phase_ns,core-s,1000000000.0,230391900,179417814,yes,1.28
+s3,,32,consume_ns_p50,core-s per unit,1000000000.0,631462912,325884624,yes,1.94
+s4,4,4,generation_release_ns,core-s,1000000000.0,174992800,269520544,no,
+s4,4,4,durable_ns,us/file,1000.0,218741,220942,yes,0.99
+s4,16,16,generation_release_ns,core-s,1000000000.0,699971200,178657296,no,
+s4,16,16,durable_ns,us/file,1000.0,218741,15894,no,
+s4,32,32,generation_release_ns,core-s,1000000000.0,1399942400,-620861344,no,
+s4,32,32,durable_ns,us/file,1000.0,218741,-59194,yes,-3.7

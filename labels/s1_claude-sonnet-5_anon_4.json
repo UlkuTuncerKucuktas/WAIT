@@ -1,0 +1,41 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:09:37Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "The read of class_a is sandwiched between barrier.wait() (barrier #1) and another barrier.wait() (barrier #2) in measure(), so no rank can pass the second barrier until every rank's read finishes, coupling all ranks; each round names a distinct file via class_a(workdir, r, placing) using round index r, so the same file is never re-read, giving one access per file per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "The class_b reads in the 'for i in range(cell.class_bs_per_rank): _read(class_b(...))' loop happen after barrier #2 with no barrier until the next round's barrier.wait(), so a slow rank's read still delays all other ranks at that subsequent barrier, coupling all ranks; the loop over ROUNDS=200 re-reads the same per-rank/per-index path each round, giving 200 accesses per file per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "Like class_b, the 'for i in range(class_cs_per_rank(cell)): _read(class_c(...))' loop runs after barrier #2 and before the next barrier.wait(), so a straggler's class_c read still blocks every rank at the following barrier, coupling all ranks; this inner loop is executed once per outer round (ROUNDS=200) on the same file path, giving 200 accesses per file per rank.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4429,
+    "output": 4045
+  }
+}

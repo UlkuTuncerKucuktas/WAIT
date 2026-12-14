@@ -1,0 +1,41 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:09:49Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "In measure(), class_a's read (_read_staged) is sandwiched between barrier.wait() calls on both sides, so every rank is held at the barrier until all ranks finish reading class_a for that round, and because class_a(workdir, round_index, placing) embeds round_index in the path, each distinct file is opened and read only once.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "The loop 'for i in range(cell.class_bs_per_rank): _read(class_b(workdir, me, i), CLASS_B_BYTES)' runs after the second barrier.wait() with no further barrier around it, so only the issuing rank stalls on each read while other ranks do their own work, and since class_b(workdir, rank, index) doesn't depend on round, the same file (fixed rank/index) is reopened and reread once every round across all ROUNDS=200 iterations.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "class_c reads happen in 'for i in range(class_cs_per_rank(cell)): _read(class_c(workdir, me, i, placing), CLASS_C_BYTES)' immediately after the b-file loop, outside any barrier bracket, so only the reading rank waits on its own pread while peers proceed independently, and since class_c(workdir, rank, index, placing) is independent of round, the same per-rank file is reread once per round for all 200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4429,
+    "output": 5452
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:11:25Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume reads each class_a file once via probe.read_staged and aborts the unit as 'missed' if probe.NS() - started exceeds budget_ns, enforcing a strict time window, and only the consumer rank performs or waits on these reads while producers keep writing independently.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report loops CLASS_B_READS=8 times over each class_b file calling probe.read_staged with no budget check, so the consumer rank simply blocks until each of the 8 reads completes with no deadline, and no other rank is held up by this access.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3966,
+    "output": 6347
+  }
+}

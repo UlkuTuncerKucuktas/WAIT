@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:59Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "Each call to probe.write_staged (called once per generation*task, 4*50=200 times per rank) performs os.write then an explicit os.fsync before returning, so the issuing rank stalls on durability for every file while other ranks are independently running their own task loops between the per-generation barrier.wait() calls.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "probe.write_buffered (invoked 4*50=200 times per rank) only does os.write/os.close with no fsync, so the data is handed to the OS cache and the loop moves on to the next task without the rank waiting for persistence, and no barrier ties this access to other ranks.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3247,
+    "output": 923
+  }
+}

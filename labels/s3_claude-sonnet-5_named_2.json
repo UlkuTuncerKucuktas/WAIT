@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:45Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume reads each index file exactly once via probe.read_staged and bails out early with `if budget_ns and probe.NS() - started > budget_ns: return staged, True`, giving the read a hard time window, and the per-unit `barrier.wait()` that follows forces every rank (producers and idle ranks alike) to stall until that bounded read finishes before the next unit can start.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report rereads each statistics file STATISTICS_READS=8 times in a plain loop (`for _pass in range(STATISTICS_READS): ... probe.read_staged(...)`) with no deadline check, so the consumer simply blocks on each call, and the shared `barrier.wait()` at the end of the unit loop still holds all other ranks until these 8 reads complete.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3954,
+    "output": 8929
+  }
+}

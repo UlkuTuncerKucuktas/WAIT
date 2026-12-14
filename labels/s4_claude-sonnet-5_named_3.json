@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:56Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged does os.write then os.fsync then os.close, so the issuing rank sits inside write_staged waiting for durability (t1,t2,t3 timestamps) for each of generations*tasks_per_rank=4*50=200 calls per rank, and the barrier.wait() is only once per generation, not per file, so other ranks are not held up by any single rank's write.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered only calls os.write and os.close with no fsync, so the data lands in page cache and the rank moves on to the next task without waiting for it to be flushed, for 4*50=200 writes per rank, and since the per-generation barrier is the only sync point other ranks proceed independently.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3247,
+    "output": 819
+  }
+}

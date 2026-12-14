@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:49Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume the read of each index file via probe.read_staged is checked against budget_ns (broadcast from the producer's write time); if probe.NS()-started exceeds it the unit is marked 'missed' and the remaining reads for that unit are abandoned, so each file is read exactly once within a hard time window, and this check/drop applies only to the single consumer rank while producers write each file once in _emit.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report loops STATISTICS_READS (8) times, re-reading the same statistics file path for each unit via the synchronous probe.read_staged call with no time budget or abort condition, so the consumer rank simply stops and waits for each of the 8 reads in turn, while producers write each statistics file once in _emit, and writer and reader are different ranks so neither access stalls the other role.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3954,
+    "output": 9556
+  }
+}

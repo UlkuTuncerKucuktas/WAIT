@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:56Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "tiles",
+      "reason": "tiles are read once per item by a separate worker process (_prefetch) that runs concurrently with the main loop's read_staged(masks)+sleep_seconds(compute_s), so no rank stalls on it unless the queue drains faster than prefetch, and only the rank running its own worker is affected.",
+      "regime": "hidden"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "masks",
+      "reason": "each mask file is read exactly once per item via a direct synchronous probe.read_staged call inside the main measurement loop, which the rank must wait on (gated.append(probe.NS()-t1)) before it can proceed to sleep_seconds, while other ranks continue their own independent loops.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s2",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3098,
+    "output": 1344
+  }
+}

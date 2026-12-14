@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:10:55Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "In _consume the consumer reads each index file once via read_staged, but the loop aborts early ('if budget_ns and probe.NS() - started > budget_ns: return staged, True') based on a budget broadcast from the producer's last unit time, making the read a timed/deadline access that only the consumer rank is subject to while producers keep working independently.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "In _report the consumer synchronously calls read_staged on the same statistics path inside the STATISTICS_READS (8) outer loop with no time check, so the rank simply waits for each of the 8 sequential reads to finish, and only the consumer is held up while other ranks (producers) proceed to their own next-unit work.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 0,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3954,
+    "output": 4290
+  }
+}

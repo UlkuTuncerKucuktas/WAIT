@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:11:29Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": true,
+      "name": "index",
+      "reason": "_consume() checks 'if budget_ns and probe.NS() - started > budget_ns: return staged, True', aborting the read pass if it overruns the broadcast budget, and because producers have already reached the shared barrier.wait() after emitting, every rank sits idle until the consumer's single read_staged() call per class_a path finishes, so one rank's single read of each file couples the whole job.",
+      "regime": "deadline"
+    },
+    {
+      "accesses": 8,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "statistics",
+      "reason": "_report() runs 'for _pass in range(CLASS_B_READS): ... read_staged(path_for(... 'class_b' ...))' re-reading the identical path 8 times with no time-budget check at all, and since producers/idle ranks are already parked at the subsequent barrier.wait(), the consumer's 8 sequential reads of each class_b file stall every rank even though there is no deadline enforced.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 3,
+  "scenario": "s3",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3966,
+    "output": 6840
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:51Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "Each write uses probe.write_staged, which calls os.fsync before returning, so the issuing rank stalls on durability for that file while other ranks continue their own task loops until the next barrier.wait().",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "probe.write_buffered only calls os.write/os.close with no fsync, so the write is left in the page cache and the rank proceeds immediately to the next task without waiting for it to be durable.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3247,
+    "output": 578
+  }
+}

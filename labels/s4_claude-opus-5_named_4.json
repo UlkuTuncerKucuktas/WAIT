@@ -1,0 +1,33 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:11:40Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "Each result file is written via probe.write_staged, whose os.write is followed by an os.fsync before the loop can proceed, so the issuing rank stalls on durability; the barrier.wait() only happens once per generation, not per file, so other ranks are writing their own r%d paths meanwhile, and each unique g%d_t%d path is written exactly once.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 1,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "Diagnostics go through probe.write_buffered, which opens, writes and closes with no fsync and no timing capture, so the data drains to storage in the background while the rank continues its task loop; each rank writes only its own r%d tree and each g%d_t%d path once.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-opus-5",
+  "response_model": "claude-opus-5",
+  "run": 4,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3247,
+    "output": 844
+  }
+}

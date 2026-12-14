@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:12:02Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged() calls os.fsync(fd) before returning, so the writing rank blocks until the data is durable while other ranks proceed independently between the per-generation barrier.wait() calls.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered() only does os.write()+os.close() with no fsync, so the write is left in page cache and overlapped with the rest of the task loop rather than being waited on, and no barrier guards each individual access.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3245,
+    "output": 828
+  }
+}

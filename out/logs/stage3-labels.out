@@ -1,0 +1,34 @@
+     model      names  |    regime  couples_a  has_deadl   accesses | agree fail
+s1   opus-5     anon   |      100%       100%       100%        93% |   98%    0  (held out)
+s1   opus-5     named  |      100%       100%        93%       100% |   98%    0  (held out)
+s1   sonnet-5   anon   |      100%        73%       100%       100% |   93%    0  (held out)
+s1   sonnet-5   named  |      100%       100%       100%        80% |   95%    0  (held out)
+s2   opus-5     anon   |      100%       100%        90%        80% |   92%    0
+s2   opus-5     named  |      100%       100%       100%       100% |  100%    0
+s2   sonnet-5   anon   |      100%       100%       100%       100% |  100%    0
+s2   sonnet-5   named  |      100%       100%       100%        60% |   90%    0
+s3   opus-5     anon   |      100%       100%       100%       100% |  100%    0
+s3   opus-5     named  |      100%       100%       100%       100% |  100%    0
+s3   sonnet-5   anon   |      100%        80%       100%       100% |   95%    0
+s3   sonnet-5   named  |      100%        20%       100%       100% |   95%    0
+s4   opus-5     anon   |      100%        90%        90%       100% |   95%    0  (held out)
+s4   opus-5     named  |      100%        80%       100%       100% |   95%    0  (held out)
+s4   sonnet-5   anon   |      100%       100%       100%        40% |   90%    0  (held out)
+s4   sonnet-5   named  |      100%       100%       100%        20% |   95%    0  (held out)
+
+                             calls  fail |    regime  couples_a  has_deadl   accesses
+opus-5, all                     40     0 |      100%        97%        97%        97%
+opus-5, held out                20     0 |      100%        94%        96%        98%
+opus-5, named                   20     0 |      100%        96%        98%       100%
+opus-5, anonymised              20     0 |      100%        98%        96%        93%
+sonnet-5, all                   40     0 |      100%        84%       100%        77%
+sonnet-5, answered only         40     0 |      100%        84%       100%        77%
+always the commonest answer      9     - |       67%        67%        89%        67%
+
+
+labels -> advisor -> layout     80     - | 80 of 80 reproduce the declared allocation
+
+9 distinct class-items; the repeats multiply them, not add to them.
+has_deadline is defined as regime == deadline, so it is a consistency
+check on regime rather than a fourth independent question -- the
+advisor consumes three labels, not four.

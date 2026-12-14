@@ -1,0 +1,41 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:09:35Z",
+  "classes": [
+    {
+      "accesses": 1,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round does barrier.wait(); _read_staged(class_a(...)); barrier.wait(), so the synchronous pread is a stalling (blocking) call and the immediately-following barrier forces every rank to wait for the slowest rank's read to finish (couples_all_ranks=true); there is no timeout logic (no deadline); since class_a(workdir, round_index, placing) keys the path on round_index, each distinct class_a file is opened and read exactly once per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The per-round loop 'for i in range(class_cs_per_rank(cell)): _read(class_c(...))' uses plain synchronous os.pread (blocking) and sits between the mid-round barrier.wait() and the barrier.wait() that opens the next round, so a straggler's class_c reads delay every rank at that next barrier (couples_all_ranks=true); no deadline window is enforced; because class_c(workdir, me, i, placing) does not depend on the round index r, the same per-rank file set is reopened and reread once every round for ROUNDS=200 rounds, giving 200 accesses per file.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Like class_c, 'for i in range(cell.class_bs_per_rank): _read(class_b(...))' runs right before the loop's next barrier.wait(), so the synchronous read blocks the issuing rank and the subsequent barrier makes every other rank wait for it too (couples_all_ranks=true); there is no deadline check anywhere; class_b(workdir, rank, index) is independent of the round variable, so the same fixed set of class_b files is reread once per round across all ROUNDS=200 rounds, giving 200 accesses per file.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 1,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4429,
+    "output": 4043
+  }
+}

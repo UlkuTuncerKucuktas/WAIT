@@ -1,0 +1,33 @@
+{
+  "anonymised": true,
+  "answered_utc": "2026-10-05T14:12:01Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "results",
+      "reason": "write_staged() calls os.fsync() before returning, so the rank issuing it stalls until the data is durable, while other ranks continue their own writes between barrier.wait() calls (not held on this specific access), giving 4 generations * 50 tasks = 200 blocking writes per rank.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 200,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "diagnostics",
+      "reason": "write_buffered() only does os.open/os.write/os.close with no fsync, so the write is just buffered and the rank proceeds immediately to the next task without waiting for durability, and other ranks are unaffected since they are running their own loop iterations; same 4*50=200 writes per rank as class_b.",
+      "regime": "hidden"
+    }
+  ],
+  "condition": "anon",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 2,
+  "scenario": "s4",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 3245,
+    "output": 1008
+  }
+}

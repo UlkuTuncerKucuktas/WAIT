@@ -1,0 +1,41 @@
+{
+  "anonymised": false,
+  "answered_utc": "2026-10-05T14:09:22Z",
+  "classes": [
+    {
+      "accesses": 200,
+      "couples_all_ranks": true,
+      "has_deadline": false,
+      "name": "manifest",
+      "reason": "Each round's manifest read is sandwiched between two barrier.wait() calls, so every rank must reach the barrier before the read and all ranks must finish before the next phase, coupling the whole job to that single blocking _read_staged call, repeated once per round for ROUNDS=200 rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 2000,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "sidecar",
+      "reason": "The sidecar reads happen in a plain for-loop using the synchronous _read() call with no barrier around them, so only the issuing rank waits on each access, and this runs sidecars_per_rank(cell) (~10) times per round for 200 rounds.",
+      "regime": "blocking"
+    },
+    {
+      "accesses": 400,
+      "couples_all_ranks": false,
+      "has_deadline": false,
+      "name": "shard",
+      "reason": "Shard reads use the same unguarded _read() call inside the per-round loop with no surrounding barrier, so each rank blocks only itself, reading cell.shards_per_rank (2) files per round across 200 rounds.",
+      "regime": "blocking"
+    }
+  ],
+  "condition": "named",
+  "git_rev": "65e5cfb",
+  "model": "claude-sonnet-5",
+  "response_model": "claude-sonnet-5",
+  "run": 4,
+  "scenario": "s1",
+  "stop_reason": "end_turn",
+  "usage": {
+    "input": 4412,
+    "output": 2813
+  }
+}
