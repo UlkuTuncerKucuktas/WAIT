@@ -18,7 +18,7 @@
  "image_mix": {
   "source": "programs/image_pipeline/train_multi.py",
   "train_images": {
-   "accesses": 5,
+   "accesses": 1,
    "couples_all_ranks": false,
    "has_deadline": false,
    "regime": "hidden"

@@ -1,9 +1,9 @@
 set,reader,property,answers,right
-image_mix,claude-opus-5,accesses,10,10
+image_mix,claude-opus-5,accesses,10,5
 image_mix,claude-opus-5,couples_all_ranks,10,8
 image_mix,claude-opus-5,has_deadline,10,10
 image_mix,claude-opus-5,regime,10,10
-image_mix,claude-sonnet-5,accesses,10,9
+image_mix,claude-sonnet-5,accesses,10,6
 image_mix,claude-sonnet-5,couples_all_ranks,10,10
 image_mix,claude-sonnet-5,has_deadline,10,10
 image_mix,claude-sonnet-5,regime,10,9

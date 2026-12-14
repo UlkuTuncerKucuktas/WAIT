@@ -42,7 +42,7 @@ def program(prog):
         from wait.experiments import s6_forcing as m
         cell = m.Cell("wait_menu", steps=200, chunk_mib_per_rank=50)
         return m.file_classes(cell, 16), m.budgets(cell), ("flash",), 16
-    classes = (FileClass("train_images", 75302934 // 9469, accesses=5, ranks_coupled=1,
+    classes = (FileClass("train_images", 75302934 // 9469, accesses=1, ranks_coupled=1,
                          synchronized=False, regime=Regime.HIDDEN, count=9469),
                FileClass("val_images", 102562443 // 3925, accesses=5, ranks_coupled=1,
                          synchronized=False, regime=Regime.BLOCKING, count=3925))
