@@ -63,7 +63,7 @@ def constructed():
 def forcing():
     rows, votes, jobs = [], collections.defaultdict(list), []
     size = {"forcing": 4 << 20, "chunk": 64 << 10}
-    for ledger in sorted(glob.glob("out/ledgers/forcing_profile_*.jsonl")):
+    for ledger in sorted(glob.glob("out/ledgers/forcing_profile_[0-9].jsonl")):
         job = json.loads(open(ledger).readline())["slurm_job"]
         jobs.append(job)
         agg = {c: {"files": set(), "opens": 0, "bytes": 0, "time": 0.0} for c in size}

@@ -14,8 +14,8 @@
 #   WAIT_S6_ARMS="default_home size counts_profile tpb wait_menu" \
 #   sbatch -N1 -J forcing_probe_1_prep scripts/split.sh prepare wait.experiments.s6_forcing 16 forcing_probe 1 12
 # Repeats 11 and 12 failed the disk check and were replaced by 13 and 14.
-# The three profiles of Counts and Time per byte, with half the computation:
-#   WAIT_DARSHAN=1 WAIT_S6_HASHES=32 WAIT_S6_ARMS=default_home, the other settings as above,
+# The three profiles of Counts and Time per byte:
+#   WAIT_DARSHAN=1 WAIT_S6_ARMS=default_home, the other settings as above,
 #   with -J forcing_profile_1_prep ... forcing_profile 1 3
 set -eu
 MODE=$1; MODULE=$2; TASKS=$3
