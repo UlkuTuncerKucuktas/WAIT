@@ -9,8 +9,6 @@ from wait import arms, menu  # noqa: E402
 from wait.model import FileClass, Regime, dom_bytes, extent_for, is_promotable  # noqa: E402
 
 SHARE = 0.45
-# The one reading that missed, to time what a wrong reading costs.
-READING = "labels/programs/image_mix_claude-sonnet-5_named_3.json"
 
 
 def kind(name):
@@ -41,9 +39,6 @@ def main(master, profile_dir, plan_path, csv_path):
                 for n, s in files]
 
     classes = file_classes({"val": Regime.BLOCKING, "train": Regime.HIDDEN, "unread": Regime.BLOCKING})
-    with open(READING) as fh:
-        read = {c["name"].split("_")[0]: Regime(c["regime"]) for c in json.load(fh)["classes"]}
-    reading_classes = file_classes(dict(read, unread=Regime.BLOCKING))
 
     def from_alloc(a):
         out = {"dom": [], "flash": []}
@@ -83,7 +78,6 @@ def main(master, profile_dir, plan_path, csv_path):
         "counts": dict(fill(by_counts), rest="disk"),
         "wait_menu": dict(from_alloc(menu.allocate_menu(classes, budgets, consts, costs)), rest="disk"),
         "tpb": dict(fill(by_tpb), rest="disk"),
-        "reading_sonnet": dict(from_alloc(menu.allocate_menu(reading_classes, budgets, consts, costs)), rest="disk"),
     }
     rows = []
     for arm, p in plans.items():

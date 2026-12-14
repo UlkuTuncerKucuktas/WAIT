@@ -12,7 +12,6 @@
 #   sbatch -N1 -J image_data programs/image_pipeline/job.sh data
 #   WAIT_IMG_MODELS=tiny sbatch -N 3 --time=6:00:00 -J image_profile programs/image_pipeline/job.sh profile 3
 #   WAIT_IMG_MODELS=tiny sbatch -N 3 --time=8:00:00 -J image_tiny_0 programs/image_pipeline/job.sh run 3 0
-#   WAIT_IMG_MODELS=tiny WAIT_IMG_ARMS="default_home wait_menu reading_sonnet" sbatch -p debug -C barbun -N 3 --time=2:30:00 -J image_reading_0 programs/image_pipeline/job.sh run 3 0
 # data:    builds the master tgz: training images of imagenette2-160 and
 #          validation images of imagenette2-320.
 # profile: REPEATS Darshan profiles of default_home per model, read 30 min

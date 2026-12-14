@@ -79,26 +79,5 @@ def main():
         w.writerows(paired_rows)
 
 
-def reading():
-    # Sonnet's wrong reading of the image pipeline, timed beside Default and WAIT.
-    runs = {}
-    for path in glob.glob("out/ledgers/image_reading_*.jsonl"):
-        for line in open(path):
-            r = json.loads(line)
-            runs.setdefault(r["arm"], {})[(r["slurm_job"], r["repeat"])] = r["total_s"]
-    pairs = [("default_home", "wait_menu"), ("reading_sonnet", "wait_menu"), ("default_home", "reading_sonnet")]
-    diffs = [[runs[a][k] - runs[b][k] for k in sorted(runs[b])] for a, b in pairs]
-    ps = [wilcoxon_exact(d) for d in diffs]
-    with open("out/results/image_reading.csv", "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["slower", "faster", "pairs", "faster_wins", "saving_s", "ci95_lo", "ci95_hi",
-                    "slower_median_s", "faster_median_s", "wilcoxon_p", "holm_p"])
-        for (a, b), d, p, p_holm in zip(pairs, diffs, ps, holm(ps)):
-            lo, hi = bootstrap_median_ci(d)
-            w.writerow([a, b, len(d), sum(1 for x in d if x > 0), st.median(d), lo, hi,
-                        st.median(runs[a].values()), st.median(runs[b].values()), p, p_holm])
-
-
 if __name__ == "__main__":
     main()
-    reading()
