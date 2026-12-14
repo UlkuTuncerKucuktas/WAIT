@@ -104,10 +104,10 @@ to_disk(ys[0], "yes", "chunks,\ntiles")
 for a, b in zip(ys, ys[1:]):
     arrow(SC, a + BH / 2, SC, b - BH / 2)
 box(ys[1], "Under a deadline? Then first")
-box(ys[2], "Others by score per byte (d)")
-box(ys[3], "≤ 112 KiB and DoM space left?")
+box(ys[2], "Others: (type, tier) pairs by score (d)")
+box(ys[3], "DoM pair, ≤ 112 KiB, space left?")
 to_fast(ys[3], "yes", "index,\nmanifests", ys[3], TIER["DoM"])
-box(ys[4], "Flash space left?")
+box(ys[4], "Flash pair, space left?")
 to_fast(ys[4], "yes", "forcing files", ys[4], "#3D7DB3")
 to_disk(ys[4], "no", "sidecars")
 
