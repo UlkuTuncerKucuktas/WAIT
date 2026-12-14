@@ -29,7 +29,7 @@ The Darshan logs and the Imagenette archives are not included.
 | Paper | Code |
 |---|---|
 | barrier, hidden, deadline workloads | S1, S2, S3 (`s1_barrier`, `s2_hidden`, `s3_deadline`) |
-| forcing workload | S6 (`s6_forcing`), ledgers `forcing_probe_*` (the `_probe` files hold the disk check) |
+| forcing workload | S6 (`s6_forcing`), ledgers `forcing_probe_*` (the `_probe` files hold the disk check); their `compute_ms` field is from an older version, and every run used 64 hashes |
 | small network, MobileNet | `tiny`, `mobilenet` |
 | Default | `default` (S1 to S3), `default_home` (forcing, image) |
 | Counts | `heuristic` (S1 to S3 ledgers), `counts_profile` (forcing), `counts` (image) |

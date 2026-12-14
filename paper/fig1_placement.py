@@ -14,8 +14,8 @@ ax.set(xlim=(0, W), ylim=(H, 0))
 ax.axis("off")
 
 
-def text(x, y, s, weight="normal", color=TEXT, ha="left", **kw):
-    return ax.text(x, y, s, fontsize=FS, fontweight=weight, color=color, ha=ha, va="center",
+def text(x, y, s, weight="normal", color=TEXT, ha="left", fontsize=FS, **kw):
+    return ax.text(x, y, s, fontsize=fontsize, fontweight=weight, color=color, ha=ha, va="center",
                    linespacing=1.05, **kw)
 
 
@@ -64,21 +64,19 @@ line(LX, 2.42, RX, 2.42, RULE, .55)
 
 # (c) how WAIT places each file type
 text(LX, 2.6, "(c)", "bold")
-DX0, DX1 = LX, LX + 1.1          # disk column, left
-TX0, TX1 = RX - 1.1, RX          # DoM and flash, right
-SX0, SX1 = 1.45, RX - 1.4        # decision spine
+DX0, DX1 = LX, LX + 1.0           # site default, left
+TX0, TX1 = RX - 1.2, RX           # fast tiers, right
+SX0, SX1 = DX1 + .4, TX0 - .4     # decision spine
 SC = (SX0 + SX1) / 2
 top, bot = 2.75, 5.45
 rect(DX0, top, DX1 - DX0, bot - top, TIER_PALE["disk"])
-text((DX0 + DX1) / 2, top + .14, "Site default", "bold", TIER["disk"], ha="center")
-text((DX0 + DX1) / 2, top + .36, "disk or flash", color=TIER["disk"], ha="center")
-mid = 4.5
-rect(TX0, top, TX1 - TX0, mid - top - .04, TIER_PALE["DoM"])
-text((TX0 + TX1) / 2, top + .14, "DoM, budget", "bold", TIER["DoM"], ha="center")
-rect(TX0, mid + .04, TX1 - TX0, bot - mid - .04, TIER_PALE["flash"])
-text((TX0 + TX1) / 2, mid + .16, "Flash, budget", "bold", "#3D7DB3", ha="center")
+text((DX0 + DX1) / 2, top + .16, "Site default", "bold", TIER["disk"], ha="center")
+text((DX0 + DX1) / 2, top + .38, "disk or flash", color=TIER["disk"], ha="center")
+rect(TX0, top, TX1 - TX0, bot - top, TIER_PALE["DoM"])
+text((TX0 + TX1) / 2, top + .16, "Fast tiers", "bold", TIER["DoM"], ha="center")
+text((TX0 + TX1) / 2, top + .38, "within budget", color=TIER["DoM"], ha="center")
 
-BH = .27
+BH = .28
 
 
 def box(y, label):
@@ -86,30 +84,28 @@ def box(y, label):
     text(SC, y, label, ha="center")
 
 
-def to_disk(y, word, example):
-    arrow(SX0, y, DX1 + .02, y, TIER["disk"])
-    text((SX0 + DX1) / 2, y - .13, word, color=TIER["disk"], ha="center")
-    text((DX0 + DX1) / 2, y, example, ha="center")
+def side(y, x0, x1, word, color):
+    arrow(x0, y, x1, y, color)
+    text((x0 + x1) / 2, y - .12, word, color=color, ha="center", fontsize=8.5)
 
 
-def to_fast(y, word, example, ty, color):
-    arrow(SX1, y, TX0 - .02, ty, color)
-    text((SX1 + TX0) / 2, (y + ty) / 2 - .13, word, color=color, ha="center")
-    text((TX0 + TX1) / 2, ty, example, ha="center")
-
-
-ys = [3.45, 3.85, 4.25, 4.95]
-box(ys[0], "Read hidden by compute?")
-to_disk(ys[0], "yes", "chunks,\ntiles")
+ys = [3.5, 3.95, 4.4, 4.85]
 for a, b in zip(ys, ys[1:]):
     arrow(SC, a + BH / 2, SC, b - BH / 2)
-box(ys[1], "Under a deadline? Smallest first")
-to_fast(ys[1], "yes", "index", ys[1], TIER["DoM"])
+box(ys[0], "Read hidden by compute?")
+side(ys[0], SX0, DX1, "yes", TIER["disk"])
+text((DX0 + DX1) / 2, ys[0], "chunks, tiles", ha="center")
+box(ys[1], "Deadline? Smallest first")
+side(ys[1], SX1, TX0, "yes", TIER["DoM"])
+text((TX0 + TX1) / 2, ys[1], "index (DoM)", ha="center")
 box(ys[2], "Others: (type, tier) pairs by score (d)")
-box(ys[3], "Space left on the pair's tier?")
-to_fast(ys[3], "", "manifests", 4.2, TIER["DoM"])
-to_fast(ys[3], "yes", "forcing files", 5.1, "#3D7DB3")
-to_disk(ys[3], "no", "sidecars")
+box(ys[3], "Room on the pair's tier?")
+side(ys[3], SX1, TX0, "yes", TIER["DoM"])
+text((TX0 + TX1) / 2, ys[3] - .12, "manifests (DoM)", ha="center")
+text((TX0 + TX1) / 2, ys[3] + .12, "forcing files (flash)", ha="center")
+side(ys[3], SX0, DX1, "no", TIER["disk"])
+text((DX0 + DX1) / 2, ys[3], "sidecars", ha="center")
+text(SC, ys[3] + .3, "a type without room tries its next pair", color=MUTED, ha="center", fontsize=8.5)
 
 # (d) how the score is estimated
 line(LX, 5.58, RX, 5.58, RULE, .55)
