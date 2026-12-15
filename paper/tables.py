@@ -60,9 +60,7 @@ def paired():
         line = [label]
         for rule in rules:
             r = p[(setting, rule)]
-            cell = "%.1f [%.1f, %.1f]" % (float(r["saving_pct"]), float(r["ci95_lo_pct"]), float(r["ci95_hi_pct"]))
-            faster = float(r["holm_p"]) <= 0.05 and float(r["saving"]) > 0
-            line.append("\\textbf{%s}" % cell if faster else cell)
+            line.append("%.1f [%.1f, %.1f]" % (float(r["saving_pct"]), float(r["ci95_lo_pct"]), float(r["ci95_hi_pct"])))
         if setting == "forcing":
             line[2] = "\\multicolumn{3}{c}{%s}" % line[2]
         body.append(line)

@@ -39,23 +39,35 @@ def image():
                 continue
             train, ev = r["rank0_train_s"], r["rank0_eval_release_s"]
             settings.setdefault("image_" + r["model"], {}).setdefault(RULES[r["arm"]], {})[(r["slurm_job"], r["repeat"])] = {
-                "total_s": r["total_s"], "train_s": sum(train), "eval_s": sum(ev),
+                "total_s": r["total_s"], "stage_s": r["stage_s"], "train_s": sum(train), "eval_s": sum(ev),
                 "eval_cold_s": ev[0] - st.median(ev[1:])}
     return settings
 
 
 def main():
     settings = dict(forcing(), **image())
-    arm_rows, paired_rows, part_rows = [], [], []
+    arm_rows, paired_rows, part_rows, forcing_rows, job_rows = [], [], [], [], []
     for setting, runs in sorted(settings.items()):
-        if setting != "forcing":
+        if setting == "forcing":
+            wait = runs["wait"]
+            for rule in ("default", "same_layout"):
+                keys = sorted(set(runs[rule]) & set(wait))
+                waits = [runs[rule][k]["forcing_wait_s"] - wait[k]["forcing_wait_s"] for k in keys]
+                rest = [runs[rule][k]["step_loop_s"] - runs[rule][k]["forcing_wait_s"]
+                        - wait[k]["step_loop_s"] + wait[k]["forcing_wait_s"] for k in keys]
+                forcing_rows.append([rule, len(keys), st.median(waits), st.median(rest)])
+        else:
             wait = runs["wait"]
             for rule in OTHERS:
                 keys = sorted(set(runs[rule]) & set(wait))
-                diff = {m: [runs[rule][k][m] - wait[k][m] for k in keys] for m in ("total_s", "eval_cold_s", "train_s")}
+                diff = {m: [runs[rule][k][m] - wait[k][m] for k in keys] for m in ("total_s", "eval_cold_s", "train_s", "stage_s")}
                 rest = [t - c for t, c in zip(diff["total_s"], diff["eval_cold_s"])]
                 part_rows.append([setting, rule, len(keys), st.median(diff["eval_cold_s"]), st.median(diff["train_s"]),
-                                  st.median(rest), min(rest), max(rest)])
+                                  st.median(rest), min(rest), max(rest), st.median(diff["stage_s"])])
+                jobs = {}
+                for k, d in zip(keys, diff["total_s"]):
+                    jobs.setdefault(k[0], []).append(d)
+                job_rows.append([setting, rule, len(jobs), sum(1 for d in jobs.values() if st.median(d) > 0)])
         main_metric = "step_loop_s" if setting == "forcing" else "total_s"
         for rule in OTHERS + ("wait",):
             got = list(runs[rule].values())
@@ -85,11 +97,22 @@ def main():
         w.writerow(["setting", "metric", "rule", "pairs", "wait_faster", "saving", "ci95_lo", "ci95_hi",
                     "default_median", "saving_pct", "ci95_lo_pct", "ci95_hi_pct", "wilcoxon_p", "holm_p"])
         w.writerows(paired_rows)
-    # Each image pair split into the cold read, the training passes and the rest of the run (other rule minus WAIT).
+    # Each image pair split into the cold read, the training passes and the rest of the run, with the staging
+    # before the run apart (other rule minus WAIT).
     with open("out/results/image_parts.csv", "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["setting", "rule", "pairs", "cold_read_s", "train_s", "rest_s", "rest_min_s", "rest_max_s"])
+        w.writerow(["setting", "rule", "pairs", "cold_read_s", "train_s", "rest_s", "rest_min_s", "rest_max_s", "stage_s"])
         w.writerows(part_rows)
+    # Several repeats share a job: in how many jobs is WAIT faster in the median pair.
+    with open("out/results/image_jobs.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["setting", "rule", "jobs", "jobs_wait_faster"])
+        w.writerows(job_rows)
+    # Each forcing pair split into the forcing wait and the rest of the step loop (other rule minus WAIT).
+    with open("out/results/forcing_parts.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["rule", "pairs", "forcing_wait_s", "rest_s"])
+        w.writerows(forcing_rows)
 
 
 if __name__ == "__main__":

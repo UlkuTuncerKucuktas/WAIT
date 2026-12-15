@@ -1,0 +1,9 @@
+setting,rule,jobs,jobs_wait_faster
+image_mobilenet,default,5,5
+image_mobilenet,size,5,5
+image_mobilenet,counts,5,4
+image_mobilenet,tpb,5,4
+image_tiny,default,4,4
+image_tiny,size,4,4
+image_tiny,counts,4,4
+image_tiny,tpb,4,4
