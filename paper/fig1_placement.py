@@ -103,9 +103,14 @@ box(ys[3], "Room on the pair's tier?")
 side(ys[3], SX1, TX0, "yes", TIER["DoM"])
 text((TX0 + TX1) / 2, ys[3] - .12, "manifests (DoM)", ha="center")
 text((TX0 + TX1) / 2, ys[3] + .12, "forcing files (flash)", ha="center")
-side(ys[3], SX0, DX1, "no", TIER["disk"])
-text((DX0 + DX1) / 2, ys[3], "sidecars", ha="center")
-text(SC, ys[3] + .3, "a type without room tries its next pair", color=MUTED, ha="center", fontsize=8.5)
+ax.add_patch(FancyArrowPatch((SX0, ys[3]), (SX0, ys[2]), arrowstyle="-|>", mutation_scale=7, linewidth=.8,
+                             color=TEXT, shrinkA=0, shrinkB=0, zorder=4, connectionstyle="arc3,rad=-.9"))
+text(SX0 - .25, (ys[2] + ys[3]) / 2, "no", ha="right", fontsize=8.5)
+yl = ys[3] + .38
+line(SC, ys[3] + BH / 2, SC, yl, TIER["disk"], .8)
+arrow(SC, yl, DX1, yl, TIER["disk"])
+text((SC + DX1) / 2, yl - .12, "no pair left", color=TIER["disk"], ha="center", fontsize=8.5)
+text((DX0 + DX1) / 2, yl, "sidecars", ha="center")
 
 # (d) how the score is estimated
 line(LX, 5.58, RX, 5.58, RULE, .55)
